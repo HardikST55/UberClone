@@ -1,0 +1,62 @@
+// File: src/controllers/authController.js | Version: v1.0 | Phase: 2
+// Description: Handles user registration and login logic.
+
+const prisma = require('../config/prisma');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+
+// @route   POST /api/auth/register
+// @desc    Register a new user (Rider by default)
+exports.register = async (req, res) => {
+  try {
+    const { first_name, last_name, email, phone, password, role } = req.body;
+
+    // 1. Check if user already exists (by email or phone)
+    const existingUser = await prisma.user.findFirst({
+      where: {
+        OR: [{ email }, { phone }]
+      }
+    });
+
+    if (existingUser) {
+      return res.status(400).json({ message: 'User with this email or phone already exists.' });
+    }
+
+    // 2. Hash the password
+    const salt = await bcrypt.genSalt(10);
+    const password_hash = await bcrypt.hash(password, salt);
+
+    // 3. Create the user in the database
+    const newUser = await prisma.user.create({
+      data: {
+        first_name,
+        last_name,
+        email,
+        phone,
+        password_hash,
+        role: role || 'RIDER' // Default to RIDER if not specified
+      }
+    });
+
+    // 4. Generate JWT Token
+    const payload = { userId: newUser.id.toString(), role: newUser.role };
+    const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '7d' });
+
+    // 5. Send response (excluding password_hash)
+    res.status(201).json({
+      message: 'User registered successfully',
+      token,
+      user: {
+        id: newUser.id.toString(),
+        first_name: newUser.first_name,
+        last_name: newUser.last_name,
+        email: newUser.email,
+        role: newUser.role
+      }
+    });
+
+  } catch (error) {
+    console.error('Registration Error:', error);
+    res.status(500).json({ message: 'Server error during registration.' });
+  }
+};
