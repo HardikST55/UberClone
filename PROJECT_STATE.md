@@ -1,6 +1,6 @@
 # Uber Clone Project State
-**Last Updated:** Phase 1 - Admin Panel Complete, DB Schema Next
-**Current Phase:** Phase 1 - Setup & Architecture
+**Last Updated:** Phase 2 - Prisma Initialization
+**Current Phase:** Phase 2 - Backend Development & Database
 
 ## 1. Project Overview
 A ride-hailing platform consisting of a User App, Driver App, Backend API, and Admin Panel. Designed with a scalable architecture to accommodate future payment gateways and third-party integrations.
@@ -51,16 +51,16 @@ Every function must have a brief explanatory comment above it for easy navigatio
 
 ## 5. Development Roadmap & Task Tracker
 
-### Phase 1: Setup & Architecture (CURRENT)
+### Phase 1: Setup & Architecture (COMPLETED)
 - [x] Initialize global UberClone directory and base sub-directories.
 - [x] Initialize Node.js backend directory (npm init, git setup).
 - [x] Initialize React Native user-app and driver-app.
 - [x] Initialize React.js admin-panel.
-- [ ] Set up PostgreSQL database schema design (Users, Rides, Payments).
+- [x] Set up PostgreSQL database schema design (Users, Rides, Payments).
 
-### Phase 2: Backend Development & Database
-- [ ] Implement Express server setup & middleware.
-- [ ] Connect PostgreSQL using an ORM (e.g., Sequelize or Prisma).
+### Phase 2: Backend Development & Database (CURRENT)
+- [x] Implement Express server setup & middleware.
+- [x] Connect PostgreSQL using an ORM (Prisma selected and initialized).
 - [ ] Build Authentication APIs (User/Driver login & signup).
 - [ ] Build Ride Management APIs (Create, Accept, Cancel).
 - [ ] Implement WebSockets (Socket.io) for real-time location tracking.
@@ -106,6 +106,65 @@ Every function must have a brief explanatory comment above it for easy navigatio
 * **[Dev Note]**: Android Studio (Pixel 6 emulator) is installed and available for native mobile testing in future phases.
 * **[Phase 1]**: Initialized `admin-panel` using Vite + React. Successfully tested development server on port 5173.
 * **[Doc Update]**: Expanded Section 3 (Directory Structure) to reflect newly generated foundational files across all 4 environments.
+* **[Phase 1]**: Finalized PostgreSQL schema design. Adopted a modular MVP approach focusing strictly on 5 core tables (`users`, `drivers`, `vehicles`, `rides`, `payments`). Advanced features (wallets, tracking, promos) deferred to scale phases. Phase 1 complete.
+* **[Phase 2]**: Selected Prisma as the ORM. Initialized Prisma in the backend and mapped the MVP database schema to `schema.prisma`.
 
 ## 7. Rollback State
 To roll back the AI's context, paste this entire document into the chat and state: "Rollback to this state." The AI will ignore previous prompt history and resume from the unchecked tasks and current code versions documented here. Also all the new changes/modification/updates must be documented after getting the valid confirmation from the user. 
+
+## 8. Active Database Schema (MVP Core)
+*Designed for modularity. Future tables (Wallets, Promos, Ratings, Cities) will be linked via Foreign Keys as the app scales.*
+
+**1. users (Riders & Drivers)**
+| Field | Type | Description |
+|---|---|---|
+| id (PK) | BIGINT | Unique ID |
+| uuid | UUID | Public identifier |
+| first_name, last_name | VARCHAR(100) | |
+| email | VARCHAR(150) UNIQUE | |
+| phone | VARCHAR(20) UNIQUE | |
+| password_hash | VARCHAR(255) | |
+| role | ENUM | 'rider', 'driver', 'admin' |
+| is_active, is_verified | BOOLEAN | |
+| created_at, updated_at | TIMESTAMP | |
+
+**2. drivers (1-to-1 with users)**
+| Field | Type | Description |
+|---|---|---|
+| id (PK) | BIGINT | |
+| user_id (FK) | BIGINT | References users.id |
+| license_number | VARCHAR(50) | |
+| is_online | BOOLEAN | |
+| current_latitude | DECIMAL(10,8) | PostGIS point for future scale |
+| current_longitude | DECIMAL(11,8) | PostGIS point for future scale |
+| approval_status | ENUM | 'pending', 'approved', 'rejected' |
+
+**3. vehicles (1-to-Many with drivers)**
+| Field | Type | Description |
+|---|---|---|
+| id (PK) | BIGINT | |
+| driver_id (FK) | BIGINT | References drivers.id |
+| make, model, color | VARCHAR | |
+| plate_number | VARCHAR(20) UNIQUE | |
+| created_at | TIMESTAMP | |
+
+**4. rides (The Core Engine)**
+| Field | Type | Description |
+|---|---|---|
+| id (PK) | BIGINT | |
+| rider_id (FK) | BIGINT | References users.id |
+| driver_id (FK) | BIGINT | Nullable until accepted |
+| pickup_lat, pickup_lng | DECIMAL | |
+| drop_lat, drop_lng | DECIMAL | |
+| status | ENUM | 'requested','accepted','started','completed','cancelled' |
+| fare_amount | DECIMAL(10,2) | Calculated estimated fare |
+| requested_at, completed_at| TIMESTAMP | |
+
+**5. payments**
+| Field | Type | Description |
+|---|---|---|
+| id (PK) | BIGINT | |
+| ride_id (FK) | BIGINT | References rides.id |
+| amount | DECIMAL(10,2) | |
+| payment_method | ENUM | 'card', 'cash' (MVP) |
+| payment_status | ENUM | 'pending', 'completed', 'failed' |

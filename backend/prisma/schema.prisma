@@ -1,0 +1,123 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+// File: prisma/schema.prisma | Version: v1.0 | Phase: 2
+// Description: Prisma schema defining the MVP database core for the Uber Clone.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// --- ENUMS ---
+enum Role {
+  RIDER
+  DRIVER
+  ADMIN
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum RideStatus {
+  REQUESTED
+  ACCEPTED
+  STARTED
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  CARD
+  CASH
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+}
+
+// --- MODELS ---
+model User {
+  id            BigInt   @id @default(autoincrement())
+  uuid          String   @default(uuid()) @unique
+  first_name    String   @db.VarChar(100)
+  last_name     String   @db.VarChar(100)
+  email         String   @unique @db.VarChar(150)
+  phone         String   @unique @db.VarChar(20)
+  password_hash String   @db.VarChar(255)
+  role          Role     @default(RIDER)
+  is_active     Boolean  @default(true)
+  is_verified   Boolean  @default(false)
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+
+  // Relations
+  driverProfile Driver?
+  ridesAsRider  Ride[]  @relation("RiderRides")
+}
+
+model Driver {
+  id                BigInt         @id @default(autoincrement())
+  user_id           BigInt         @unique
+  user              User           @relation(fields: [user_id], references: [id])
+  license_number    String         @db.VarChar(50)
+  is_online         Boolean        @default(false)
+  current_latitude  Decimal?       @db.Decimal(10, 8)
+  current_longitude Decimal?       @db.Decimal(11, 8)
+  approval_status   ApprovalStatus @default(PENDING)
+
+  // Relations
+  vehicles      Vehicle[]
+  ridesAsDriver Ride[]    @relation("DriverRides")
+}
+
+model Vehicle {
+  id           BigInt   @id @default(autoincrement())
+  driver_id    BigInt
+  driver       Driver   @relation(fields: [driver_id], references: [id])
+  make         String   @db.VarChar(100)
+  model        String   @db.VarChar(100)
+  color        String   @db.VarChar(50)
+  plate_number String   @unique @db.VarChar(20)
+  created_at   DateTime @default(now())
+}
+
+model Ride {
+  id           BigInt     @id @default(autoincrement())
+  rider_id     BigInt
+  rider        User       @relation("RiderRides", fields: [rider_id], references: [id])
+  driver_id    BigInt?    // Nullable because a ride is requested before a driver accepts
+  driver       Driver?    @relation("DriverRides", fields: [driver_id], references: [id])
+  pickup_lat   Decimal    @db.Decimal(10, 8)
+  pickup_lng   Decimal    @db.Decimal(11, 8)
+  drop_lat     Decimal    @db.Decimal(10, 8)
+  drop_lng     Decimal    @db.Decimal(11, 8)
+  status       RideStatus @default(REQUESTED)
+  fare_amount  Decimal    @db.Decimal(10, 2)
+  requested_at DateTime   @default(now())
+  completed_at DateTime?
+
+  // Relations
+  payment Payment?
+}
+
+model Payment {
+  id             BigInt        @id @default(autoincrement())
+  ride_id        BigInt        @unique
+  ride           Ride          @relation(fields: [ride_id], references: [id])
+  amount         Decimal       @db.Decimal(10, 2)
+  payment_method PaymentMethod
+  payment_status PaymentStatus @default(PENDING)
+}
