@@ -1,5 +1,5 @@
 # Uber Clone Project State
-**Last Updated:** Phase 2 - Prisma Initialization
+**Last Updated:** Phase 2 - Auth API Setup (Register/Login)
 **Current Phase:** Phase 2 - Backend Development & Database
 
 ## 1. Project Overview
@@ -10,7 +10,7 @@ A ride-hailing platform consisting of a User App, Driver App, Backend API, and A
 * **Mobile Frontend (User & Driver):** React Native (v0.73.x LTS)
 * **Web Frontend (Admin):** React.js (v18.2.x LTS)
 * **Backend:** Node.js (v20.x LTS) with Express.js
-* **Database:** PostgreSQL (v16.x LTS)
+* **Database:** PostgreSQL (v16.x LTS) hosted on Neon DB (AWS Asia Singapore)
 * **Cloud Hosting:** AWS (EC2/RDS/S3)
 * **Integrations:** * Google Maps API (Routing, Places, Geocoding)
   * Firebase (Push Notifications, Phone Auth)
@@ -21,9 +21,13 @@ A ride-hailing platform consisting of a User App, Driver App, Backend API, and A
 UberClone/
 │
 ├── PROJECT_STATE.md          # Current file
-├── backend/                  # Node.js REST API & WebSockets
-│   ├── .env                  # Environment variables
+├── backend/                  # Node.js REST API
+│   ├── .env
 │   ├── package.json
+│   ├── prisma.config.ts      # Prisma configuration
+│   ├── prisma/
+│   │   ├── schema.prisma     # Database schema definition
+│   │   └── migrations/       # SQL migration history
 │   └── src/
 │       └── index.js          # Server entry point (v1.0)
 ├── user-app/                 # React Native App (Expo) for Riders
@@ -60,7 +64,7 @@ Every function must have a brief explanatory comment above it for easy navigatio
 
 ### Phase 2: Backend Development & Database (CURRENT)
 - [x] Implement Express server setup & middleware.
-- [x] Connect PostgreSQL using an ORM (Prisma selected and initialized).
+- [x] Connect PostgreSQL using an ORM (Prisma & Neon DB).
 - [ ] Build Authentication APIs (User/Driver login & signup).
 - [ ] Build Ride Management APIs (Create, Accept, Cancel).
 - [ ] Implement WebSockets (Socket.io) for real-time location tracking.
@@ -108,6 +112,10 @@ Every function must have a brief explanatory comment above it for easy navigatio
 * **[Doc Update]**: Expanded Section 3 (Directory Structure) to reflect newly generated foundational files across all 4 environments.
 * **[Phase 1]**: Finalized PostgreSQL schema design. Adopted a modular MVP approach focusing strictly on 5 core tables (`users`, `drivers`, `vehicles`, `rides`, `payments`). Advanced features (wallets, tracking, promos) deferred to scale phases. Phase 1 complete.
 * **[Phase 2]**: Selected Prisma as the ORM. Initialized Prisma in the backend and mapped the MVP database schema to `schema.prisma`.
+* **[Phase 2]**: Selected Neon DB as the serverless PostgreSQL host. Retained VS Code Prisma v6 formatting settings. Preparing for initial database migration.
+* **[Phase 2]**: Configured Neon DB project (`uber_clone`) on Postgres 16 via AWS (Asian Region) for optimal latency. Bypassed Neon Auth in favor of upcoming custom JWT app-level auth.
+* **[Phase 2]**: Migrated configuration to Prisma 7 standards. Created `prisma.config.ts` to handle database connections and added `pgbouncer=true` to the Neon connection string for serverless pooling compatibility.
+* **[Phase 2]**: Successfully executed `init_mvp_schema` migration. Database tables created in Neon DB and Prisma Client generated locally.
 
 ## 7. Rollback State
 To roll back the AI's context, paste this entire document into the chat and state: "Rollback to this state." The AI will ignore previous prompt history and resume from the unchecked tasks and current code versions documented here. Also all the new changes/modification/updates must be documented after getting the valid confirmation from the user. 
