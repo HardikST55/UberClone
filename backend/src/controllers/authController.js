@@ -1,25 +1,28 @@
-// File: src/controllers/authController.js | Version: v1.1 | Phase: 2
+// File: src/controllers/authController.js | Version: v1.3 | Phase: 3
 // Description: Handles user registration and login logic.
 
-const prisma = require('../config/prisma');
-const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
+const prisma = require("../config/prisma");
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
 
 // @route   POST /api/auth/register
 // @desc    Register a new user (Rider by default)
 exports.register = async (req, res) => {
   try {
-    const { first_name, middle_name, last_name, email, phone, password, role } = req.body;
+    const { first_name, middle_name, last_name, email, phone, password, role } =
+      req.body;
 
     // 1. Check if user already exists (by email or phone)
     const existingUser = await prisma.user.findFirst({
       where: {
-        OR: [{ email }, { phone }]
-      }
+        OR: [{ email }, { phone }],
+      },
     });
 
     if (existingUser) {
-      return res.status(400).json({ message: 'User with this email or phone already exists.' });
+      return res
+        .status(400)
+        .json({ message: "User with this email or phone already exists." });
     }
 
     // 2. Hash the password
@@ -35,17 +38,19 @@ exports.register = async (req, res) => {
         email,
         phone,
         password_hash,
-        role: role || 'RIDER' // Default to RIDER if not specified
-      }
+        role: role || "RIDER", // Default to RIDER if not specified
+      },
     });
 
     // 4. Generate JWT Token
     const payload = { userId: newUser.id.toString(), role: newUser.role };
-    const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '7d' });
+    const token = jwt.sign(payload, process.env.JWT_SECRET, {
+      expiresIn: "7d",
+    });
 
     // 5. Send response (excluding password_hash)
     res.status(201).json({
-      message: 'User registered successfully',
+      message: "User registered successfully",
       token,
       user: {
         id: newUser.id.toString(),
@@ -53,13 +58,12 @@ exports.register = async (req, res) => {
         middle_name: newUser.middle_name,
         last_name: newUser.last_name,
         email: newUser.email,
-        role: newUser.role
-      }
+        role: newUser.role,
+      },
     });
-
   } catch (error) {
-    console.error('Registration Error:', error);
-    res.status(500).json({ message: 'Server error during registration.' });
+    console.error("Registration Error:", error);
+    res.status(500).json({ message: "Server error during registration." });
   }
 };
 
@@ -69,29 +73,33 @@ exports.login = async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    // 1. Check if the user exists
-    const user = await prisma.user.findUnique({ 
-      where: { email } 
-    });
-    
+    const user = await prisma.user.findUnique({ where: { email } });
+
+    // 1. Precise Email Check
     if (!user) {
-      return res.status(400).json({ message: 'Invalid credentials.' });
+      return res.status(404).json({
+        message: "Email not found. Please check for typos or sign up.",
+      });
     }
 
-    // 2. Check if the password matches the hash
     const isMatch = await bcrypt.compare(password, user.password_hash);
-    
+
+    // 2. Precise Password Check
     if (!isMatch) {
-      return res.status(400).json({ message: 'Invalid credentials.' });
+      return res
+        .status(401)
+        .json({ message: "Incorrect password. Please try again." });
     }
 
     // 3. Generate a new JWT Token
     const payload = { userId: user.id.toString(), role: user.role };
-    const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '7d' });
+    const token = jwt.sign(payload, process.env.JWT_SECRET, {
+      expiresIn: "7d",
+    });
 
     // 4. Send response
     res.status(200).json({
-      message: 'Login successful',
+      message: "Login successful",
       token,
       user: {
         id: user.id.toString(),
@@ -99,12 +107,11 @@ exports.login = async (req, res) => {
         middle_name: user.middle_name,
         last_name: user.last_name,
         email: user.email,
-        role: user.role
-      }
+        role: user.role,
+      },
     });
-
   } catch (error) {
-    console.error('Login Error:', error);
-    res.status(500).json({ message: 'Server error during login.' });
+    console.error("Login Error:", error);
+    res.status(500).json({ message: "Server error during login." });
   }
 };

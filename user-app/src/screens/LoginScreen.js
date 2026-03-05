@@ -1,3 +1,6 @@
+// File: src/screens/LoginScreen.js | Version: v1.2 | Phase: 3
+// Description: UI Form for user login with web-safe error alerts.
+
 import React, { useState } from "react";
 import {
   View,
@@ -6,6 +9,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   Alert,
+  Platform,
 } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
@@ -13,30 +17,35 @@ export default function LoginScreen({ navigation }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
+  // Web-safe alert helper
+  const showAlert = (title, message) => {
+    if (Platform.OS === "web") {
+      window.alert(`${title}\n\n${message}`);
+    } else {
+      Alert.alert(title, message);
+    }
+  };
+
   const handleLogin = async () => {
     try {
-      // 1. Send data to your backend
       const response = await fetch("http://localhost:5000/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email: email.toLowerCase(), password }),
       });
 
       const data = await response.json();
 
-      // 2. Check if login was successful
       if (response.ok) {
-        // 3. Save the token to the device
         await AsyncStorage.setItem("userToken", data.token);
-
-        // 4. Navigate to the Map screen
         navigation.navigate("Home");
       } else {
-        Alert.alert("Login Failed", data.message || "Invalid credentials");
+        // Use our new helper here
+        showAlert("Login Failed", data.message || "Invalid credentials");
       }
     } catch (error) {
       console.error("Error logging in:", error);
-      Alert.alert("Error", "Could not connect to the server. Is it running?");
+      showAlert("Error", "Could not connect to the server. Is it running?");
     }
   };
 

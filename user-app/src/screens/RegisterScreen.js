@@ -1,6 +1,5 @@
-// File: src/screens/RegisterScreen.js | Version: v1.3 | Phase: 3
-// Description: UI Form for creating a new Rider account in the user-app.
-// Updates: Removed Driver toggle (user-app is strictly for riders), retained optional middle_name.
+// File: src/screens/RegisterScreen.js | Version: v1.5 | Phase: 3
+// Description: UI Form with strict frontend Regex validation and separated country code.
 
 import React, { useState } from "react";
 import {
@@ -11,27 +10,76 @@ import {
   StyleSheet,
   ScrollView,
   Alert,
+  Platform,
 } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 export default function RegisterScreen({ navigation }) {
-  // Form State
   const [firstName, setFirstName] = useState("");
   const [middleName, setMiddleName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
+
+  // Split phone state
+  const [countryCode, setCountryCode] = useState("+91");
   const [phone, setPhone] = useState("");
+
   const [password, setPassword] = useState("");
 
+  const showAlert = (title, message) => {
+    if (Platform.OS === "web") {
+      window.alert(`${title}\n\n${message}`);
+    } else {
+      Alert.alert(title, message);
+    }
+  };
+
   const handleRegister = async () => {
-    // Validation: middleName is excluded as it is optional
-    if (!firstName || !lastName || !email || !phone || !password) {
-      Alert.alert("Missing Fields", "Please fill in all the required fields.");
+    // 1. Basic Empty Field Check
+    if (
+      !firstName ||
+      !lastName ||
+      !email ||
+      !countryCode ||
+      !phone ||
+      !password
+    ) {
+      showAlert("Missing Fields", "Please fill in all the required fields.");
+      return;
+    }
+
+    // 2. Strict Email Validation (must have @ and .xyz)
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      showAlert(
+        "Invalid Email",
+        "Please enter a valid email address (e.g., name@email.com).",
+      );
+      return;
+    }
+
+    // 3. Strict Phone Validation (Exactly 10 digits)
+    const phoneRegex = /^\d{10}$/;
+    if (!phoneRegex.test(phone)) {
+      showAlert("Invalid Phone", "Mobile number must be exactly 10 digits.");
+      return;
+    }
+
+    // 4. Strict Password Validation (1 Uppercase, 1 Lowercase, 1 Number, 1 Special, Min 8 chars)
+    const passwordRegex =
+      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#])[A-Za-z\d@$!%*?&#]{8,}$/;
+    if (!passwordRegex.test(password)) {
+      showAlert(
+        "Weak Password",
+        "Password must be at least 8 characters long and include: one uppercase letter, one lowercase letter, one number, and one special symbol.",
+      );
       return;
     }
 
     try {
-      // Send data to the backend, strictly as a RIDER
+      // Combine country code and phone for the database
+      const fullPhoneNumber = `${countryCode}${phone}`;
+
       const response = await fetch("http://localhost:5000/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -40,9 +88,9 @@ export default function RegisterScreen({ navigation }) {
           middle_name: middleName.trim() === "" ? null : middleName,
           last_name: lastName,
           email: email.toLowerCase(),
-          phone: phone,
+          phone: fullPhoneNumber, // Send the combined number
           password: password,
-          role: "RIDER", // Hardcoded: All signups from this app default to RIDER mode
+          role: "RIDER",
         }),
       });
 
@@ -50,17 +98,17 @@ export default function RegisterScreen({ navigation }) {
 
       if (response.ok) {
         await AsyncStorage.setItem("userToken", data.token);
-        Alert.alert("Success", "Rider account created successfully!");
+        showAlert("Success", "Rider account created successfully!");
         navigation.navigate("Home");
       } else {
-        Alert.alert(
+        showAlert(
           "Registration Failed",
           data.message || "Something went wrong",
         );
       }
     } catch (error) {
       console.error("Error registering:", error);
-      Alert.alert("Error", "Could not connect to the server.");
+      showAlert("Error", "Could not connect to the server.");
     }
   };
 
@@ -68,7 +116,6 @@ export default function RegisterScreen({ navigation }) {
     <ScrollView contentContainerStyle={styles.container}>
       <Text style={styles.title}>Create Account</Text>
 
-      {/* Input Fields */}
       <TextInput
         style={styles.input}
         placeholder="First Name *"
@@ -87,7 +134,6 @@ export default function RegisterScreen({ navigation }) {
         value={lastName}
         onChangeText={setLastName}
       />
-
       <TextInput
         style={styles.input}
         placeholder="Email *"
@@ -96,13 +142,26 @@ export default function RegisterScreen({ navigation }) {
         keyboardType="email-address"
         autoCapitalize="none"
       />
-      <TextInput
-        style={styles.input}
-        placeholder="Phone Number *"
-        value={phone}
-        onChangeText={setPhone}
-        keyboardType="phone-pad"
-      />
+
+      {/* Phone Number Row */}
+      <View style={styles.phoneRow}>
+        <TextInput
+          style={[styles.input, styles.countryCodeInput]}
+          value={countryCode}
+          onChangeText={setCountryCode}
+          placeholder="+XX"
+          keyboardType="phone-pad"
+        />
+        <TextInput
+          style={[styles.input, styles.phoneInput]}
+          placeholder="10-Digit Mobile Number *"
+          value={phone}
+          onChangeText={setPhone}
+          keyboardType="phone-pad"
+          maxLength={10} // Physically prevents typing more than 10 digits
+        />
+      </View>
+
       <TextInput
         style={styles.input}
         placeholder="Password *"
@@ -142,6 +201,12 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     marginBottom: 15,
   },
+
+  // Phone Row Styles
+  phoneRow: { flexDirection: "row", justifyContent: "space-between" },
+  countryCodeInput: { width: "25%", textAlign: "center", marginRight: 10 },
+  phoneInput: { flex: 1 },
+
   mainButton: {
     backgroundColor: "#000",
     padding: 15,

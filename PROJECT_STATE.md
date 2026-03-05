@@ -1,6 +1,6 @@
 # Uber Clone Project State
 
-**Last Updated:** Phase 3 - Map UI & Destination Selection Complete
+**Last Updated:** Phase 3 - Auth UI Strict Validation & Error Handling Complete
 **Current Phase:** Phase 3 - Frontend - User App
 
 ## 1. Project Overview
@@ -58,47 +58,47 @@ A ride-hailing platform consisting of a User App, Driver App, Backend API, and A
 
 UberClone/
 │
-├── PROJECT_STATE.md # Current file
-├── backend/ # Node.js REST API
-│ ├── .env
-│ ├── package.json
-│ ├── prisma.config.ts # Prisma configuration
-│ ├── prisma/
-│ │ ├── schema.prisma # Database schema definition
-│ │ └── migrations/ # SQL migration history
-│ └── src/
-│ ├── config/
-│ │ └── prisma.js # Prisma client (v1.1)
-│ ├── controllers/
-│ │ ├── authController.js # Auth logic (v1.1)
-│ │ └── rideController.js # Ride logic (v1.1)
-│ ├── middleware/
-│ │ └── authMiddleware.js # JWT verification (v1.0)
-│ ├── routes/
-│ │ ├── authRoutes.js # Auth endpoints (v1.1)
-│ │ └── rideRoutes.js # Ride endpoints (v1.1)
-│ ├── sockets/
-│ │ └── socketHandler.js # WebSocket logic (v1.0)
-│ └── index.js # Server entry point (v1.3)
-├── user-app/ # React Native App (Expo) for Riders
-│ ├── App.js # Main app component with Navigation (v1.0)
-│ ├── package.json
-│ └── src/
-| ├── components/
-│ │ └── Map.js # Modular Map Wrapper (v1.2 - Web Safe)
-│ │ └── LocationSearch.js # Floating search with Mock Results (v1.1)
-│ ├── screens/
-│ │ ├── LoginScreen.js # UI & API Integration (v1.1)
-│ │ ├── RegisterScreen.js # UI & API Integration (v1.3 - Middle Name/Rider strict)
-│ │ └── HomeScreen.js # Map Screen with Request UI (v1.5)
-├── driver-app/ # React Native App (Expo) for Drivers
-│ ├── App.js # Main app component
-│ └── package.json
-└── admin-panel/ # React.js Web Dashboard (Vite)
-├── package.json
-└── src/
-├── App.jsx # Main dashboard component
-└── main.jsx # React entry point
+├── PROJECT_STATE.md                  # Current file
+├── backend/                          # Node.js REST API
+│   ├── .env
+│   ├── package.json
+│   ├── prisma.config.ts              # Prisma configuration
+│   ├── prisma/
+│   │   ├── schema.prisma             # Database schema definition
+│   │   └── migrations/               # SQL migration history
+│   └── src/
+│       ├── config/
+│       │   └── prisma.js             # Prisma client (v1.1)
+│       ├── controllers/
+│       │   ├── authController.js     # Auth logic (v1.3 - Precise login errors)
+│       │   └── rideController.js     # Ride logic (v1.1)
+│       ├── middleware/
+│       │   └── authMiddleware.js     # JWT verification (v1.0)
+│       ├── routes/
+│       │   ├── authRoutes.js         # Auth endpoints (v1.1)
+│       │   └── rideRoutes.js         # Ride endpoints (v1.1)
+│       ├── sockets/
+│       │   └── socketHandler.js      # WebSocket logic (v1.0)
+│       └── index.js                  # Server entry point (v1.3)
+├── user-app/                         # React Native App (Expo) for Riders
+│   ├── App.js                        # Main app component with Navigation (v1.0)
+│   ├── package.json
+│   └── src/
+│       ├── components/
+│       │   ├── Map.js                # Modular Map Wrapper (v1.2 - Web Safe)
+│       │   └── LocationSearch.js     # Floating search with Mock Results (v1.1)
+│       └── screens/
+│           ├── LoginScreen.js        # UI & API Integration (v1.2 - Web-safe alerts)
+│           ├── RegisterScreen.js     # UI & API Integration (v1.5 - Strict Regex Validation)
+│           └── HomeScreen.js         # Map Screen with Request UI (v1.5)
+├── driver-app/                       # React Native App (Expo) for Drivers
+│   ├── App.js                        # Main app component
+│   └── package.json
+└── admin-panel/                      # React.js Web Dashboard (Vite)
+    ├── package.json
+    └── src/
+        ├── App.jsx                   # Main dashboard component
+        └── main.jsx                  # React entry point
 
 ## 4. Coding & Versioning Standards
 
@@ -205,6 +205,10 @@ _This section records changes made, reasons for modifications, and testing confi
 - **[Phase 3]**: Developed `LocationSearch.js` (v1.1) featuring a floating UI and mock destination results.
 - **[Phase 3]**: Upgraded `HomeScreen.js` (v1.5) with a absolute-fill layout to prevent "White Screen" collapse on web browsers.
 - **[Phase 3]**: Implemented a conditional Bottom Panel for ride confirmation after a destination is selected.
+- **[Phase 3]**: Properly formatted ## 2. Technology Stack & LTS Versions in the `PROJECT_STATE.md` documentation.
+* **[Phase 3]**: Upgraded `authController.js` (v1.3) to provide precise error messages for login (separated email vs. password checks) to improve UX and debugging.
+* **[Phase 3]**: Upgraded `LoginScreen.js` (v1.2) to include cross-platform, web-safe alerts for error handling.
+* **[Phase 3]**: Upgraded `RegisterScreen.js` (v1.5) with strict frontend Regex validation for emails, 10-digit phone numbers, and strong passwords (minimum 8 chars, 1 uppercase, 1 lowercase, 1 number, 1 special character). Added a separate UI input for the country code.
 
 ## 7. Rollback State
 

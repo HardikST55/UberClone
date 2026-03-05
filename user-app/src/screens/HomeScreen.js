@@ -1,5 +1,5 @@
-// File: src/screens/HomeScreen.js | Version: v1.5 | Phase: 3
-// Description: Fixed layout to prevent white-screen collapse on Web.
+// File: src/screens/HomeScreen.js | Version: v1.7 | Phase: 3
+// Description: Home screen with web-safe alerts for ride requests.
 
 import React, { useState } from "react";
 import {
@@ -11,28 +11,77 @@ import {
   Dimensions,
   Platform,
 } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import Map from "../components/Map";
 import LocationSearch from "../components/LocationSearch";
 
 export default function HomeScreen() {
   const [destination, setDestination] = useState(null);
 
-  const handleRequestRide = () => {
+  // Helper function to handle web vs native alerts
+  const showAlert = (title, message) => {
+    if (Platform.OS === "web") {
+      window.alert(`${title}\n\n${message}`);
+    } else {
+      Alert.alert(title, message);
+    }
+  };
+
+  const handleRequestRide = async () => {
     if (!destination) return;
-    Alert.alert("Ride Requested", `Finding a driver to ${destination.name}...`);
+
+    try {
+      const token = await AsyncStorage.getItem("userToken");
+
+      if (!token) {
+        showAlert("Authentication Error", "Please log in to request a ride.");
+        return;
+      }
+
+      const mockPickup = { lat: 37.7749, lng: -122.4194 };
+
+      const response = await fetch("http://localhost:5000/api/rides/request", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          pickup_lat: mockPickup.lat,
+          pickup_lng: mockPickup.lng,
+          drop_lat: destination.lat,
+          drop_lng: destination.lng,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        showAlert(
+          "Ride Requested Successfully!",
+          `Searching for nearby drivers.\nEstimated Fare: $${data.ride.fare_amount}`,
+        );
+        setDestination(null);
+      } else {
+        showAlert(
+          "Request Failed",
+          data.message || "Could not request the ride.",
+        );
+      }
+    } catch (error) {
+      console.error("Ride Request Error:", error);
+      showAlert("Network Error", "Could not connect to the backend server.");
+    }
   };
 
   return (
     <View style={styles.container}>
-      {/* 1. The Search Bar (Layered on top) */}
       <LocationSearch onLocationSelect={(loc) => setDestination(loc)} />
 
-      {/* 2. The Map (Background Layer) */}
       <View style={styles.mapWrapper}>
         <Map />
       </View>
 
-      {/* 3. The Bottom Panel (Layered on top) */}
       {destination && (
         <View style={styles.bottomPanel}>
           <Text style={styles.destinationTitle}>To: {destination.name}</Text>
@@ -52,11 +101,10 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#fff",
-    // Ensures the container takes up the full browser height
     height: Platform.OS === "web" ? "100vh" : Dimensions.get("window").height,
   },
   mapWrapper: {
-    ...StyleSheet.absoluteFillObject, // Makes the map fill the entire background
+    ...StyleSheet.absoluteFillObject,
     zIndex: 1,
   },
   bottomPanel: {
@@ -67,7 +115,7 @@ const styles = StyleSheet.create({
     padding: 20,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
-    zIndex: 20, // High z-index to stay above the map
+    zIndex: 20,
     elevation: 20,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: -2 },
