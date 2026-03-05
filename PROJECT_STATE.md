@@ -1,5 +1,5 @@
 # Uber Clone Project State
-**Last Updated:** Phase 3 - Auth API Integration (Login Complete)
+**Last Updated:** Phase 3 - User App (Registration & Schema Update Complete)
 **Current Phase:** Phase 3 - Frontend - User App
 
 ## 1. Project Overview
@@ -47,8 +47,8 @@ UberClone/
 │   ├── package.json
 │   └── src/
 │       ├── screens/
-│       │   ├── LoginScreen.js    # UI Form (v1.0)
-│       │   ├── RegisterScreen.js # UI Form (v1.0)
+│       │   ├── LoginScreen.js    # UI & API Integration (v1.1)
+│       │   ├── RegisterScreen.js # UI & API Integration (v1.3 - Middle Name/Rider strict)
 │       │   └── HomeScreen.js     # Map Placeholder (v1.0)
 ├── driver-app/               # React Native App (Expo) for Drivers
 │   ├── App.js                # Main app component
@@ -89,7 +89,7 @@ Every function must have a brief explanatory comment above it for easy navigatio
 ### Phase 3: Frontend - User App (CURRENT)
 - [x] Setup React Navigation.
 - [x] Implement UI for Auth Screens.
-- [ ] Connect Auth UI to Backend API (Login/Register). *(Login connected, Register next)*
+- [x] Connect Auth UI to Backend API (Login/Register).
 - [ ] Integrate Google Maps (Map display, origin/destination search).
 - [ ] Implement Ride Request flow.
 - [ ] Socket integration for driver tracking.
@@ -143,6 +143,9 @@ Every function must have a brief explanatory comment above it for easy navigatio
 * **[Phase 2]**: Integrated `socket.io` to the Express server. Created `socketHandler.js` to manage `join_ride` and `update_location` events. Successfully tested 2-way real-time communication using a mock HTML client. Phase 2 officially completed.
 * **[Phase 3]**: Set up `@react-navigation/native-stack`. Created `LoginScreen`, `RegisterScreen`, and `HomeScreen`. Implemented UI forms for user authentication.
 * **[Phase 3]**: Installed `@react-native-async-storage/async-storage`. Connected `LoginScreen.js` to the backend `/api/auth/login` endpoint. Successfully tested token retrieval and secure device storage, followed by automatic navigation to the Home screen.
+* **[Phase 3]**: Updated `schema.prisma` (v1.1) and executed `npx prisma generate` to support `middle_name`.
+* **[Phase 3]**: Refined `RegisterScreen.js` (v1.3) to strictly register users as `RIDER` for the user-app context while supporting optional middle names.
+* **[Phase 3]**: Successfully tested end-to-end registration flow from Expo Web to Neon DB via the updated Express API.
 
 ## 7. Rollback State
 To roll back the AI's context, paste this entire document into the chat and state: "Rollback to this state." The AI will ignore previous prompt history and resume from the unchecked tasks and current code versions documented here. Also all the new changes/modification/updates must be documented after getting the valid confirmation from the user. 

@@ -9,7 +9,7 @@ const jwt = require('jsonwebtoken');
 // @desc    Register a new user (Rider by default)
 exports.register = async (req, res) => {
   try {
-    const { first_name, last_name, email, phone, password, role } = req.body;
+    const { first_name, middle_name, last_name, email, phone, password, role } = req.body;
 
     // 1. Check if user already exists (by email or phone)
     const existingUser = await prisma.user.findFirst({
@@ -30,6 +30,7 @@ exports.register = async (req, res) => {
     const newUser = await prisma.user.create({
       data: {
         first_name,
+        middle_name: middle_name || null, // Ensure it's null if left empty
         last_name,
         email,
         phone,
@@ -49,6 +50,7 @@ exports.register = async (req, res) => {
       user: {
         id: newUser.id.toString(),
         first_name: newUser.first_name,
+        middle_name: newUser.middle_name,
         last_name: newUser.last_name,
         email: newUser.email,
         role: newUser.role
@@ -94,6 +96,7 @@ exports.login = async (req, res) => {
       user: {
         id: user.id.toString(),
         first_name: user.first_name,
+        middle_name: user.middle_name,
         last_name: user.last_name,
         email: user.email,
         role: user.role
