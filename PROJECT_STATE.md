@@ -1,5 +1,5 @@
 # Uber Clone Project State
-**Last Updated:** Phase 2 - Auth API Setup (Register/Login)
+**Last Updated:** Phase 2 - Auth API (Register Complete, Login Next)
 **Current Phase:** Phase 2 - Backend Development & Database
 
 ## 1. Project Overview
@@ -29,7 +29,13 @@ UberClone/
 │   │   ├── schema.prisma     # Database schema definition
 │   │   └── migrations/       # SQL migration history
 │   └── src/
-│       └── index.js          # Server entry point (v1.0)
+│       ├── config/
+│       │   └── prisma.js     # Prisma client with PG adapter (v1.1)
+│       ├── controllers/
+│       │   └── authController.js # Auth logic (v1.0)
+│       ├── routes/
+│       │   └── authRoutes.js # Auth API endpoints (v1.0)
+│       └── index.js          # Server entry point (v1.1)
 ├── user-app/                 # React Native App (Expo) for Riders
 │   ├── App.js                # Main app component
 │   └── package.json
@@ -65,7 +71,7 @@ Every function must have a brief explanatory comment above it for easy navigatio
 ### Phase 2: Backend Development & Database (CURRENT)
 - [x] Implement Express server setup & middleware.
 - [x] Connect PostgreSQL using an ORM (Prisma & Neon DB).
-- [ ] Build Authentication APIs (User/Driver login & signup).
+- [ ] Build Authentication APIs (User/Driver login & signup). *(Register complete, Login next)*
 - [ ] Build Ride Management APIs (Create, Accept, Cancel).
 - [ ] Implement WebSockets (Socket.io) for real-time location tracking.
 
@@ -116,6 +122,8 @@ Every function must have a brief explanatory comment above it for easy navigatio
 * **[Phase 2]**: Configured Neon DB project (`uber_clone`) on Postgres 16 via AWS (Asian Region) for optimal latency. Bypassed Neon Auth in favor of upcoming custom JWT app-level auth.
 * **[Phase 2]**: Migrated configuration to Prisma 7 standards. Created `prisma.config.ts` to handle database connections and added `pgbouncer=true` to the Neon connection string for serverless pooling compatibility.
 * **[Phase 2]**: Successfully executed `init_mvp_schema` migration. Database tables created in Neon DB and Prisma Client generated locally.
+* **[Phase 2]**: Resolved Prisma 7 Client adapter initialization and `dotenv` absolute pathing in `index.js`.
+* **[Phase 2]**: Created `authController.js` and `authRoutes.js`. Successfully tested `/api/auth/register` endpoint using thunderbird client, resulting in a `201 Created` database entry.
 
 ## 7. Rollback State
 To roll back the AI's context, paste this entire document into the chat and state: "Rollback to this state." The AI will ignore previous prompt history and resume from the unchecked tasks and current code versions documented here. Also all the new changes/modification/updates must be documented after getting the valid confirmation from the user. 
