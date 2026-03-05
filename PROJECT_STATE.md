@@ -1,5 +1,5 @@
 # Uber Clone Project State
-**Last Updated:** Phase 2 - Auth API (Register Complete, Login Next)
+**Last Updated:** Phase 2 - Auth API Complete, Ride API Next
 **Current Phase:** Phase 2 - Backend Development & Database
 
 ## 1. Project Overview
@@ -71,7 +71,7 @@ Every function must have a brief explanatory comment above it for easy navigatio
 ### Phase 2: Backend Development & Database (CURRENT)
 - [x] Implement Express server setup & middleware.
 - [x] Connect PostgreSQL using an ORM (Prisma & Neon DB).
-- [ ] Build Authentication APIs (User/Driver login & signup). *(Register complete, Login next)*
+- [x] Build Authentication APIs (User/Driver login & signup).
 - [ ] Build Ride Management APIs (Create, Accept, Cancel).
 - [ ] Implement WebSockets (Socket.io) for real-time location tracking.
 
@@ -124,6 +124,7 @@ Every function must have a brief explanatory comment above it for easy navigatio
 * **[Phase 2]**: Successfully executed `init_mvp_schema` migration. Database tables created in Neon DB and Prisma Client generated locally.
 * **[Phase 2]**: Resolved Prisma 7 Client adapter initialization and `dotenv` absolute pathing in `index.js`.
 * **[Phase 2]**: Created `authController.js` and `authRoutes.js`. Successfully tested `/api/auth/register` endpoint using thunderbird client, resulting in a `201 Created` database entry.
+* **[Phase 2]**: Implemented `exports.login` in `authController.js`. Successfully tested `/api/auth/login` endpoint, returning a `200 OK` with a valid JWT. Authentication APIs are fully operational.
 
 ## 7. Rollback State
 To roll back the AI's context, paste this entire document into the chat and state: "Rollback to this state." The AI will ignore previous prompt history and resume from the unchecked tasks and current code versions documented here. Also all the new changes/modification/updates must be documented after getting the valid confirmation from the user. 

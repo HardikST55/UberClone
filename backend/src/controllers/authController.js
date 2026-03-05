@@ -1,4 +1,4 @@
-// File: src/controllers/authController.js | Version: v1.0 | Phase: 2
+// File: src/controllers/authController.js | Version: v1.1 | Phase: 2
 // Description: Handles user registration and login logic.
 
 const prisma = require('../config/prisma');
@@ -58,5 +58,50 @@ exports.register = async (req, res) => {
   } catch (error) {
     console.error('Registration Error:', error);
     res.status(500).json({ message: 'Server error during registration.' });
+  }
+};
+
+// @route   POST /api/auth/login
+// @desc    Authenticate user & get token
+exports.login = async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    // 1. Check if the user exists
+    const user = await prisma.user.findUnique({ 
+      where: { email } 
+    });
+    
+    if (!user) {
+      return res.status(400).json({ message: 'Invalid credentials.' });
+    }
+
+    // 2. Check if the password matches the hash
+    const isMatch = await bcrypt.compare(password, user.password_hash);
+    
+    if (!isMatch) {
+      return res.status(400).json({ message: 'Invalid credentials.' });
+    }
+
+    // 3. Generate a new JWT Token
+    const payload = { userId: user.id.toString(), role: user.role };
+    const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '7d' });
+
+    // 4. Send response
+    res.status(200).json({
+      message: 'Login successful',
+      token,
+      user: {
+        id: user.id.toString(),
+        first_name: user.first_name,
+        last_name: user.last_name,
+        email: user.email,
+        role: user.role
+      }
+    });
+
+  } catch (error) {
+    console.error('Login Error:', error);
+    res.status(500).json({ message: 'Server error during login.' });
   }
 };
