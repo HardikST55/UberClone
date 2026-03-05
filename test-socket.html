@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Socket.io Test</title>
+    <script src="https://cdn.socket.io/4.7.4/socket.io.min.js"></script>
+</head>
+<body>
+    <h2>Mock Driver App</h2>
+    <button onclick="sendLocation()">Simulate GPS Update</button>
+    <script>
+        // Connect to your backend
+        const socket = io("http://localhost:5000");
+        
+        // Join the ride room (Ride ID "1")
+        socket.emit("join_ride", "1");
+
+        // Simulate sending a GPS coordinate
+        function sendLocation() {
+            socket.emit("update_location", {
+                rideId: "1",
+                latitude: 37.7749,
+                longitude: -122.4194
+            });
+            console.log("Sent GPS update!");
+        }
+    </script>
+</body>
+</html>
