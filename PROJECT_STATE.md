@@ -1,5 +1,5 @@
 # Uber Clone Project State
-**Last Updated:** Phase 2 Complete, Starting Phase 3 (User App)
+**Last Updated:** Phase 3 - User App UI (Auth Screens Complete)
 **Current Phase:** Phase 3 - Frontend - User App
 
 ## 1. Project Overview
@@ -43,8 +43,13 @@ UberClone/
 │       │   └── socketHandler.js  # WebSocket logic (v1.0)
 │       └── index.js              # Server entry point (v1.3)
 ├── user-app/                 # React Native App (Expo) for Riders
-│   ├── App.js                # Main app component
-│   └── package.json
+│   ├── App.js                # Main app component with Navigation (v1.0)
+│   ├── package.json
+│   └── src/
+│       ├── screens/
+│       │   ├── LoginScreen.js    # UI Form (v1.0)
+│       │   ├── RegisterScreen.js # UI Form (v1.0)
+│       │   └── HomeScreen.js     # Map Placeholder (v1.0)
 ├── driver-app/               # React Native App (Expo) for Drivers
 │   ├── App.js                # Main app component
 │   └── package.json
@@ -82,8 +87,9 @@ Every function must have a brief explanatory comment above it for easy navigatio
 - [x] Implement WebSockets (Socket.io) for real-time location tracking.
 
 ### Phase 3: Frontend - User App (CURRENT)
-- [ ] Setup React Navigation.
-- [ ] Implement UI for Auth Screens.
+- [x] Setup React Navigation.
+- [x] Implement UI for Auth Screens.
+- [ ] Connect Auth UI to Backend API (Login/Register).
 - [ ] Integrate Google Maps (Map display, origin/destination search).
 - [ ] Implement Ride Request flow.
 - [ ] Socket integration for driver tracking.
@@ -135,6 +141,7 @@ Every function must have a brief explanatory comment above it for easy navigatio
 * **[Phase 2]**: Upgraded `rideController.js` and `rideRoutes.js` to `v1.1`. Implemented `GET /available` and `PUT /:id/accept` endpoints for Drivers. 
 * **[Phase 2]**: Resolved `P2003` PostgreSQL Foreign Key constraint error by auto-creating Driver profile records during the ride acceptance flow. Successfully tested end-to-end ride matching.
 * **[Phase 2]**: Integrated `socket.io` to the Express server. Created `socketHandler.js` to manage `join_ride` and `update_location` events. Successfully tested 2-way real-time communication using a mock HTML client. Phase 2 officially completed.
+* **[Phase 3]**: Set up `@react-navigation/native-stack`. Created `LoginScreen`, `RegisterScreen`, and `HomeScreen`. Implemented UI forms for user authentication.
 
 ## 7. Rollback State
 To roll back the AI's context, paste this entire document into the chat and state: "Rollback to this state." The AI will ignore previous prompt history and resume from the unchecked tasks and current code versions documented here. Also all the new changes/modification/updates must be documented after getting the valid confirmation from the user. 
