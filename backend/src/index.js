@@ -1,4 +1,4 @@
-// File: src/index.js | Version: v1.1 | Phase: 2
+// File: src/index.js | Version: v1.2 | Phase: 2
 // Description: Main entry point for the backend Express server.
 
 
@@ -13,6 +13,7 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 
 const authRoutes = require('./routes/authRoutes');
+const rideRoutes = require('./routes/rideRoutes');
 
 // --- MIDDLEWARE (Must be defined first) ---
 app.use(cors());
@@ -20,6 +21,7 @@ app.use(express.json()); // Parses incoming JSON requests
 
 // --- ROUTES ---
 app.use('/api/auth', authRoutes);
+app.use('/api/rides', rideRoutes);
 
 // Health Check
 app.get('/api/health', (req, res) => {
