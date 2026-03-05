@@ -1,5 +1,5 @@
 # Uber Clone Project State
-**Last Updated:** Phase 3 - User App (Registration & Schema Update Complete)
+**Last Updated:** Phase 3 - Map Integration & Web-Safe Compatibility
 **Current Phase:** Phase 3 - Frontend - User App
 
 ## 1. Project Overview
@@ -46,10 +46,12 @@ UberClone/
 │   ├── App.js                # Main app component with Navigation (v1.0)
 │   ├── package.json
 │   └── src/
+|       ├── components/
+│       │   └── Map.js            # Modular Map Wrapper (v1.2 - Web Safe)
 │       ├── screens/
 │       │   ├── LoginScreen.js    # UI & API Integration (v1.1)
 │       │   ├── RegisterScreen.js # UI & API Integration (v1.3 - Middle Name/Rider strict)
-│       │   └── HomeScreen.js     # Map Placeholder (v1.0)
+│       │   └── HomeScreen.js     # Map Screen with Full Height (v1.2)
 ├── driver-app/               # React Native App (Expo) for Drivers
 │   ├── App.js                # Main app component
 │   └── package.json
@@ -90,7 +92,8 @@ Every function must have a brief explanatory comment above it for easy navigatio
 - [x] Setup React Navigation.
 - [x] Implement UI for Auth Screens.
 - [x] Connect Auth UI to Backend API (Login/Register).
-- [ ] Integrate Google Maps (Map display, origin/destination search).
+- [x] Integrate Google Maps (Modular Map component established).
+- [ ] Implement Location Search (Google Places / Mock Search).
 - [ ] Implement Ride Request flow.
 - [ ] Socket integration for driver tracking.
 
@@ -146,6 +149,9 @@ Every function must have a brief explanatory comment above it for easy navigatio
 * **[Phase 3]**: Updated `schema.prisma` (v1.1) and executed `npx prisma generate` to support `middle_name`.
 * **[Phase 3]**: Refined `RegisterScreen.js` (v1.3) to strictly register users as `RIDER` for the user-app context while supporting optional middle names.
 * **[Phase 3]**: Successfully tested end-to-end registration flow from Expo Web to Neon DB via the updated Express API.
+* **[Phase 3]**: Installed `react-native-maps`.
+* **[Phase 3]**: Developed `Map.js` (v1.2) as a modular component using `Platform` detection to prevent "White Screen" crashes on Expo Web.
+* **[Phase 3]**: Verified Map rendering on Web via OpenStreetMap iframe fallback and prepared for Native rendering.
 
 ## 7. Rollback State
 To roll back the AI's context, paste this entire document into the chat and state: "Rollback to this state." The AI will ignore previous prompt history and resume from the unchecked tasks and current code versions documented here. Also all the new changes/modification/updates must be documented after getting the valid confirmation from the user. 
@@ -158,7 +164,7 @@ To roll back the AI's context, paste this entire document into the chat and stat
 |---|---|---|
 | id (PK) | BIGINT | Unique ID |
 | uuid | UUID | Public identifier |
-| first_name, last_name | VARCHAR(100) | |
+| first_name, middle_name, last_name | VARCHAR(100) | middle_name is optional |
 | email | VARCHAR(150) UNIQUE | |
 | phone | VARCHAR(20) UNIQUE | |
 | password_hash | VARCHAR(255) | |
