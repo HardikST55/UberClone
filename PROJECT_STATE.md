@@ -1,95 +1,139 @@
 # Uber Clone Project State
+
 **Last Updated:** Phase 3 - Map UI & Destination Selection Complete
 **Current Phase:** Phase 3 - Frontend - User App
 
 ## 1. Project Overview
+
 A ride-hailing platform consisting of a User App, Driver App, Backend API, and Admin Panel. Designed with a scalable architecture to accommodate future payment gateways and third-party integrations.
 
 ## 2. Technology Stack & LTS Versions
-* **IDE / Editor:** Visual Studio Code (VS Code)
-* **Mobile Frontend (User & Driver):** React Native (v0.73.x LTS)
-* **Web Frontend (Admin):** React.js (v18.2.x LTS)
-* **Backend:** Node.js (v20.x LTS) with Express.js
-* **Database:** PostgreSQL (v16.x LTS) hosted on Neon DB (AWS Asia Singapore)
-* **Cloud Hosting:** AWS (EC2/RDS/S3)
-* **Integrations:** * Google Maps API (Routing, Places, Geocoding)
-  * Firebase (Push Notifications, Phone Auth)
-  * PayPal API (Payments - built modularly for future stripe/razorpay expansion)
+
+# Core Infrastructure
+
+- **IDE / Editor:** Visual Studio Code (VS Code)
+- **Backend Runtime:** Node.js (v20.x LTS)
+- **Database:** PostgreSQL (v16.x LTS) hosted on Neon DB (AWS Asia Singapore)
+- **ORM:** Prisma (v6.x / v7.x compatible) with @prisma/adapter-pg
+- **Cloud Hosting:** AWS (EC2/RDS/S3) — Planned
+
+# Backend (/backend)
+
+- **Framework:** Express.js
+- **Environment:** dotenv (v17.3.1)
+- **Security:** bcryptjs (Password hashing), jsonwebtoken (JWT)
+- **Real-time:** socket.io (v4.x)
+- **Database Driver:** pg (PostgreSQL client)
+- **Middleware:** cors (Cross-Origin Resource Sharing), express.json() (Built-in parser)
+- **Dev Tools:** nodemon (v3.1.14)
+
+# Mobile Frontend — User App (/user-app)
+
+- **Framework:** React Native (v0.73.x LTS) via Expo SDK
+- **Navigation:**
+  @react-navigation/native,
+  @react-navigation/native-stack,
+  react-native-screens, react-native-safe-area-context
+- **Storage:** @react-native-async-storage/async-storage
+- **Maps:** react-native-maps (v1.10.x+)
+- **Web Support:** react-native-web, react-dom, @expo/webpack-config
+
+# Mobile Frontend — Driver App (/driver-app)
+
+- **Framework:** React Native (v0.73.x LTS) via Expo SDK
+- **Web Support:** react-native-web, react-dom
+
+# Web Frontend — Admin Panel (/admin-panel)
+
+- **Framework:** React.js (v18.2.x LTS)
+- **Build Tool:** Vite
+
+# External Integrations (Modular MVP)
+
+- **Maps:** Google Maps API (Routing, Places, Geocoding) — Web fallback: OpenStreetMap
+- **Firebase:** Push Notifications, Phone Auth — Planned
+- **Payments:** PayPal API — Planned (Modular for future Stripe/Razorpay)
 
 ## 3. Directory Structure
 
 UberClone/
 │
-├── PROJECT_STATE.md          # Current file
-├── backend/                  # Node.js REST API
-│   ├── .env
-│   ├── package.json
-│   ├── prisma.config.ts      # Prisma configuration
-│   ├── prisma/
-│   │   ├── schema.prisma     # Database schema definition
-│   │   └── migrations/       # SQL migration history
-│   └── src/
-│       ├── config/
-│       │   └── prisma.js         # Prisma client (v1.1)
-│       ├── controllers/
-│       │   ├── authController.js # Auth logic (v1.1)
-│       │   └── rideController.js # Ride logic (v1.1)
-│       ├── middleware/
-│       │   └── authMiddleware.js # JWT verification (v1.0)
-│       ├── routes/
-│       │   ├── authRoutes.js     # Auth endpoints (v1.1)
-│       │   └── rideRoutes.js     # Ride endpoints (v1.1)
-│       ├── sockets/
-│       │   └── socketHandler.js  # WebSocket logic (v1.0)
-│       └── index.js              # Server entry point (v1.3)
-├── user-app/                 # React Native App (Expo) for Riders
-│   ├── App.js                # Main app component with Navigation (v1.0)
-│   ├── package.json
-│   └── src/
-|       ├── components/
-│       │   └── Map.js            # Modular Map Wrapper (v1.2 - Web Safe)
-│       │   └── LocationSearch.js # Floating search with Mock Results (v1.1)
-│       ├── screens/
-│       │   ├── LoginScreen.js    # UI & API Integration (v1.1)
-│       │   ├── RegisterScreen.js # UI & API Integration (v1.3 - Middle Name/Rider strict)
-│       │   └── HomeScreen.js     # Map Screen with Request UI (v1.5)
-├── driver-app/               # React Native App (Expo) for Drivers
-│   ├── App.js                # Main app component
-│   └── package.json
-└── admin-panel/              # React.js Web Dashboard (Vite)
-    ├── package.json
-    └── src/
-        ├── App.jsx           # Main dashboard component
-        └── main.jsx          # React entry point
+├── PROJECT_STATE.md # Current file
+├── backend/ # Node.js REST API
+│ ├── .env
+│ ├── package.json
+│ ├── prisma.config.ts # Prisma configuration
+│ ├── prisma/
+│ │ ├── schema.prisma # Database schema definition
+│ │ └── migrations/ # SQL migration history
+│ └── src/
+│ ├── config/
+│ │ └── prisma.js # Prisma client (v1.1)
+│ ├── controllers/
+│ │ ├── authController.js # Auth logic (v1.1)
+│ │ └── rideController.js # Ride logic (v1.1)
+│ ├── middleware/
+│ │ └── authMiddleware.js # JWT verification (v1.0)
+│ ├── routes/
+│ │ ├── authRoutes.js # Auth endpoints (v1.1)
+│ │ └── rideRoutes.js # Ride endpoints (v1.1)
+│ ├── sockets/
+│ │ └── socketHandler.js # WebSocket logic (v1.0)
+│ └── index.js # Server entry point (v1.3)
+├── user-app/ # React Native App (Expo) for Riders
+│ ├── App.js # Main app component with Navigation (v1.0)
+│ ├── package.json
+│ └── src/
+| ├── components/
+│ │ └── Map.js # Modular Map Wrapper (v1.2 - Web Safe)
+│ │ └── LocationSearch.js # Floating search with Mock Results (v1.1)
+│ ├── screens/
+│ │ ├── LoginScreen.js # UI & API Integration (v1.1)
+│ │ ├── RegisterScreen.js # UI & API Integration (v1.3 - Middle Name/Rider strict)
+│ │ └── HomeScreen.js # Map Screen with Request UI (v1.5)
+├── driver-app/ # React Native App (Expo) for Drivers
+│ ├── App.js # Main app component
+│ └── package.json
+└── admin-panel/ # React.js Web Dashboard (Vite)
+├── package.json
+└── src/
+├── App.jsx # Main dashboard component
+└── main.jsx # React entry point
 
 ## 4. Coding & Versioning Standards
+
 **File Versioning:**
 Every created/modified file will contain a version header in the comments.
-* **Phase 1:** `v1.0` (creation), `v1.1`, `v1.2` (modifications)
-* **Phase 2:** `v2.0` (new file in phase 2) or `v2.1`, `v2.2` (modifications to existing files)
-* *Example Header:* `// File: src/controllers/auth.js | Version: v1.1 | Phase: 1`
+
+- **Phase 1:** `v1.0` (creation), `v1.1`, `v1.2` (modifications)
+- **Phase 2:** `v2.0` (new file in phase 2) or `v2.1`, `v2.2` (modifications to existing files)
+- _Example Header:_ `// File: src/controllers/auth.js | Version: v1.1 | Phase: 1`
 
 **Function Documentation:**
 Every function must have a brief explanatory comment above it for easy navigation.
-* *Example:* `// Authenticates user via Firebase token and returns JWT`
+
+- _Example:_ `// Authenticates user via Firebase token and returns JWT`
 
 ## 5. Development Roadmap & Task Tracker
 
 ### Phase 1: Setup & Architecture (COMPLETED)
+
 - [x] Initialize global UberClone directory and base sub-directories.
 - [x] Initialize Node.js backend directory (npm init, git setup).
 - [x] Initialize React Native user-app and driver-app.
 - [x] Initialize React.js admin-panel.
 - [x] Set up PostgreSQL database schema design (Users, Rides, Payments).
 
-### Phase 2: Backend Development & Database (CURRENT)
+### Phase 2: Backend Development & Database (COMPLETED)
+
 - [x] Implement Express server setup & middleware.
 - [x] Connect PostgreSQL using an ORM (Prisma & Neon DB).
 - [x] Build Authentication APIs (User/Driver login & signup).
-- [x] Build Ride Management APIs (Create, Accept, Cancel). *(Create & Accept done; Cancel deferred to frontend integration)*
+- [x] Build Ride Management APIs (Create, Accept, Cancel). _(Create & Accept done; Cancel deferred to frontend integration)_
 - [x] Implement WebSockets (Socket.io) for real-time location tracking.
 
 ### Phase 3: Frontend - User App (CURRENT)
+
 - [x] Setup React Navigation.
 - [x] Implement UI for Auth Screens.
 - [x] Connect Auth UI to Backend API (Login/Register).
@@ -99,6 +143,7 @@ Every function must have a brief explanatory comment above it for easy navigatio
 - [ ] Socket integration for driver tracking.
 
 ### Phase 4: Frontend - Driver App
+
 - [ ] Setup React Navigation.
 - [ ] Implement UI for Auth Screens.
 - [ ] Online/Offline toggle logic.
@@ -106,62 +151,68 @@ Every function must have a brief explanatory comment above it for easy navigatio
 - [ ] Map navigation to user and destination.
 
 ### Phase 5: Admin Panel
+
 - [ ] Admin authentication.
 - [ ] Dashboard for real-time ride monitoring.
 - [ ] User and Driver management tables.
 
 ### Phase 6: Integrations & Payments
+
 - [ ] Firebase Push Notifications (FCM) setup for both apps.
 - [ ] PayPal integration for checkout processing.
 - [ ] Prepare modular payment adapter for future upgrades.
 
 ### Phase 7: Testing & AWS Deployment
+
 - [ ] Backend deployment to AWS EC2 / Elastic Beanstalk.
 - [ ] Database deployment to AWS RDS.
 - [ ] End-to-end testing of the ride flow.
 
 ## 6. Change Log & Developer Notes
-*This section records changes made, reasons for modifications, and testing confirmations.*
 
-* **[Init]**: `PROJECT_STATE.md` created. Awaiting start of Phase 1.
-* **[Phase 1]**: Added VS Code to tech stack. Global directory and 4 base sub-directories created successfully.
-* **[Phase 1]**: Initialized Node.js backend, installed dependencies (express, dotenv, cors, pg, nodemon), and created `src/index.js` and `.env`.
-* **[Phase 1]**: Backend Express server successfully tested via `/api/health` endpoint. Server runs correctly on port 5000.
-* **[Phase 1]**: Initialized Expo apps for `user-app` and `driver-app`. 
-* **[Phase 1]**: Encountered Expo Go version mismatch. Installed web dependencies (`react-dom`, `react-native-web`) to bypass. Successfully verified both apps running via web browser.
-* **[Dev Note]**: Android Studio (Pixel 6 emulator) is installed and available for native mobile testing in future phases.
-* **[Phase 1]**: Initialized `admin-panel` using Vite + React. Successfully tested development server on port 5173.
-* **[Doc Update]**: Expanded Section 3 (Directory Structure) to reflect newly generated foundational files across all 4 environments.
-* **[Phase 1]**: Finalized PostgreSQL schema design. Adopted a modular MVP approach focusing strictly on 5 core tables (`users`, `drivers`, `vehicles`, `rides`, `payments`). Advanced features (wallets, tracking, promos) deferred to scale phases. Phase 1 complete.
-* **[Phase 2]**: Selected Prisma as the ORM. Initialized Prisma in the backend and mapped the MVP database schema to `schema.prisma`.
-* **[Phase 2]**: Selected Neon DB as the serverless PostgreSQL host. Retained VS Code Prisma v6 formatting settings. Preparing for initial database migration.
-* **[Phase 2]**: Configured Neon DB project (`uber_clone`) on Postgres 16 via AWS (Asian Region) for optimal latency. Bypassed Neon Auth in favor of upcoming custom JWT app-level auth.
-* **[Phase 2]**: Migrated configuration to Prisma 7 standards. Created `prisma.config.ts` to handle database connections and added `pgbouncer=true` to the Neon connection string for serverless pooling compatibility.
-* **[Phase 2]**: Successfully executed `init_mvp_schema` migration. Database tables created in Neon DB and Prisma Client generated locally.
-* **[Phase 2]**: Resolved Prisma 7 Client adapter initialization and `dotenv` absolute pathing in `index.js`.
-* **[Phase 2]**: Created `authController.js` and `authRoutes.js`. Successfully tested `/api/auth/register` endpoint using thunder client, resulting in a `201 Created` database entry.
-* **[Phase 2]**: Implemented `exports.login` in `authController.js`. Successfully tested `/api/auth/login` endpoint, returning a `200 OK` with a valid JWT. Authentication APIs are fully operational.
-* **[Phase 2]**: Implemented `authMiddleware.js` for JWT route protection. Created `rideController.js` and `rideRoutes.js`. Successfully tested `/api/rides/request` endpoint to create a new ride entry in the database.
-* **[Phase 2]**: Upgraded `rideController.js` and `rideRoutes.js` to `v1.1`. Implemented `GET /available` and `PUT /:id/accept` endpoints for Drivers. 
-* **[Phase 2]**: Resolved `P2003` PostgreSQL Foreign Key constraint error by auto-creating Driver profile records during the ride acceptance flow. Successfully tested end-to-end ride matching.
-* **[Phase 2]**: Integrated `socket.io` to the Express server. Created `socketHandler.js` to manage `join_ride` and `update_location` events. Successfully tested 2-way real-time communication using a mock HTML client. Phase 2 officially completed.
-* **[Phase 3]**: Set up `@react-navigation/native-stack`. Created `LoginScreen`, `RegisterScreen`, and `HomeScreen`. Implemented UI forms for user authentication.
-* **[Phase 3]**: Installed `@react-native-async-storage/async-storage`. Connected `LoginScreen.js` to the backend `/api/auth/login` endpoint. Successfully tested token retrieval and secure device storage, followed by automatic navigation to the Home screen.
-* **[Phase 3]**: Updated `schema.prisma` (v1.1) and executed `npx prisma generate` to support `middle_name`.
-* **[Phase 3]**: Refined `RegisterScreen.js` (v1.3) to strictly register users as `RIDER` for the user-app context while supporting optional middle names.
-* **[Phase 3]**: Successfully tested end-to-end registration flow from Expo Web to Neon DB via the updated Express API.
-* **[Phase 3]**: Installed `react-native-maps`.
-* **[Phase 3]**: Developed `Map.js` (v1.2) as a modular component using `Platform` detection to prevent "White Screen" crashes on Expo Web.
-* **[Phase 3]**: Verified Map rendering on Web via OpenStreetMap iframe fallback and prepared for Native rendering.
-* **[Phase 3]**: Developed `LocationSearch.js` (v1.1) featuring a floating UI and mock destination results.
-* **[Phase 3]**: Upgraded `HomeScreen.js` (v1.5) with a absolute-fill layout to prevent "White Screen" collapse on web browsers.
-* **[Phase 3]**: Implemented a conditional Bottom Panel for ride confirmation after a destination is selected.
+_This section records changes made, reasons for modifications, and testing confirmations._
+
+- **[Init]**: `PROJECT_STATE.md` created. Awaiting start of Phase 1.
+- **[Phase 1]**: Added VS Code to tech stack. Global directory and 4 base sub-directories created successfully.
+- **[Phase 1]**: Initialized Node.js backend, installed dependencies (express, dotenv, cors, pg, nodemon), and created `src/index.js` and `.env`.
+- **[Phase 1]**: Backend Express server successfully tested via `/api/health` endpoint. Server runs correctly on port 5000.
+- **[Phase 1]**: Initialized Expo apps for `user-app` and `driver-app`.
+- **[Phase 1]**: Encountered Expo Go version mismatch. Installed web dependencies (`react-dom`, `react-native-web`) to bypass. Successfully verified both apps running via web browser.
+- **[Dev Note]**: Android Studio (Pixel 6 emulator) is installed and available for native mobile testing in future phases.
+- **[Phase 1]**: Initialized `admin-panel` using Vite + React. Successfully tested development server on port 5173.
+- **[Doc Update]**: Expanded Section 3 (Directory Structure) to reflect newly generated foundational files across all 4 environments.
+- **[Phase 1]**: Finalized PostgreSQL schema design. Adopted a modular MVP approach focusing strictly on 5 core tables (`users`, `drivers`, `vehicles`, `rides`, `payments`). Advanced features (wallets, tracking, promos) deferred to scale phases. Phase 1 complete.
+- **[Phase 2]**: Selected Prisma as the ORM. Initialized Prisma in the backend and mapped the MVP database schema to `schema.prisma`.
+- **[Phase 2]**: Selected Neon DB as the serverless PostgreSQL host. Retained VS Code Prisma v6 formatting settings. Preparing for initial database migration.
+- **[Phase 2]**: Configured Neon DB project (`uber_clone`) on Postgres 16 via AWS (Asian Region) for optimal latency. Bypassed Neon Auth in favor of upcoming custom JWT app-level auth.
+- **[Phase 2]**: Migrated configuration to Prisma 7 standards. Created `prisma.config.ts` to handle database connections and added `pgbouncer=true` to the Neon connection string for serverless pooling compatibility.
+- **[Phase 2]**: Successfully executed `init_mvp_schema` migration. Database tables created in Neon DB and Prisma Client generated locally.
+- **[Phase 2]**: Resolved Prisma 7 Client adapter initialization and `dotenv` absolute pathing in `index.js`.
+- **[Phase 2]**: Created `authController.js` and `authRoutes.js`. Successfully tested `/api/auth/register` endpoint using thunder client, resulting in a `201 Created` database entry.
+- **[Phase 2]**: Implemented `exports.login` in `authController.js`. Successfully tested `/api/auth/login` endpoint, returning a `200 OK` with a valid JWT. Authentication APIs are fully operational.
+- **[Phase 2]**: Implemented `authMiddleware.js` for JWT route protection. Created `rideController.js` and `rideRoutes.js`. Successfully tested `/api/rides/request` endpoint to create a new ride entry in the database.
+- **[Phase 2]**: Upgraded `rideController.js` and `rideRoutes.js` to `v1.1`. Implemented `GET /available` and `PUT /:id/accept` endpoints for Drivers.
+- **[Phase 2]**: Resolved `P2003` PostgreSQL Foreign Key constraint error by auto-creating Driver profile records during the ride acceptance flow. Successfully tested end-to-end ride matching.
+- **[Phase 2]**: Integrated `socket.io` to the Express server. Created `socketHandler.js` to manage `join_ride` and `update_location` events. Successfully tested 2-way real-time communication using a mock HTML client. Phase 2 officially completed.
+- **[Phase 3]**: Set up `@react-navigation/native-stack`. Created `LoginScreen`, `RegisterScreen`, and `HomeScreen`. Implemented UI forms for user authentication.
+- **[Phase 3]**: Installed `@react-native-async-storage/async-storage`. Connected `LoginScreen.js` to the backend `/api/auth/login` endpoint. Successfully tested token retrieval and secure device storage, followed by automatic navigation to the Home screen.
+- **[Phase 3]**: Updated `schema.prisma` (v1.1) and executed `npx prisma generate` to support `middle_name`.
+- **[Phase 3]**: Refined `RegisterScreen.js` (v1.3) to strictly register users as `RIDER` for the user-app context while supporting optional middle names.
+- **[Phase 3]**: Successfully tested end-to-end registration flow from Expo Web to Neon DB via the updated Express API.
+- **[Phase 3]**: Installed `react-native-maps`.
+- **[Phase 3]**: Developed `Map.js` (v1.2) as a modular component using `Platform` detection to prevent "White Screen" crashes on Expo Web.
+- **[Phase 3]**: Verified Map rendering on Web via OpenStreetMap iframe fallback and prepared for Native rendering.
+- **[Phase 3]**: Developed `LocationSearch.js` (v1.1) featuring a floating UI and mock destination results.
+- **[Phase 3]**: Upgraded `HomeScreen.js` (v1.5) with a absolute-fill layout to prevent "White Screen" collapse on web browsers.
+- **[Phase 3]**: Implemented a conditional Bottom Panel for ride confirmation after a destination is selected.
 
 ## 7. Rollback State
-To roll back the AI's context, paste this entire document into the chat and state: "Rollback to this state." The AI will ignore previous prompt history and resume from the unchecked tasks and current code versions documented here. Also all the new changes/modification/updates must be documented after getting the valid confirmation from the user. 
+
+To roll back the AI's context, paste this entire document into the chat and state: "Rollback to this state." The AI will ignore previous prompt history and resume from the unchecked tasks and current code versions documented here. Also all the new changes/modification/updates must be documented after getting the valid confirmation from the user.
 
 ## 8. Active Database Schema (MVP Core)
-*Designed for modularity. Future tables (Wallets, Promos, Ratings, Cities) will be linked via Foreign Keys as the app scales.*
+
+_Designed for modularity. Future tables (Wallets, Promos, Ratings, Cities) will be linked via Foreign Keys as the app scales._
 
 **1. users (Riders & Drivers)**
 | Field | Type | Description |
