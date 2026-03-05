@@ -1,5 +1,5 @@
 # Uber Clone Project State
-**Last Updated:** Phase 3 - Map Integration & Web-Safe Compatibility
+**Last Updated:** Phase 3 - Map UI & Destination Selection Complete
 **Current Phase:** Phase 3 - Frontend - User App
 
 ## 1. Project Overview
@@ -48,10 +48,11 @@ UberClone/
 │   └── src/
 |       ├── components/
 │       │   └── Map.js            # Modular Map Wrapper (v1.2 - Web Safe)
+│       │   └── LocationSearch.js # Floating search with Mock Results (v1.1)
 │       ├── screens/
 │       │   ├── LoginScreen.js    # UI & API Integration (v1.1)
 │       │   ├── RegisterScreen.js # UI & API Integration (v1.3 - Middle Name/Rider strict)
-│       │   └── HomeScreen.js     # Map Screen with Full Height (v1.2)
+│       │   └── HomeScreen.js     # Map Screen with Request UI (v1.5)
 ├── driver-app/               # React Native App (Expo) for Drivers
 │   ├── App.js                # Main app component
 │   └── package.json
@@ -93,8 +94,8 @@ Every function must have a brief explanatory comment above it for easy navigatio
 - [x] Implement UI for Auth Screens.
 - [x] Connect Auth UI to Backend API (Login/Register).
 - [x] Integrate Google Maps (Modular Map component established).
-- [ ] Implement Location Search (Google Places / Mock Search).
-- [ ] Implement Ride Request flow.
+- [x] Implement Location Search (Mock Search & Destination UI complete).
+- [ ] Implement Ride Request flow (API Integration).
 - [ ] Socket integration for driver tracking.
 
 ### Phase 4: Frontend - Driver App
@@ -152,6 +153,9 @@ Every function must have a brief explanatory comment above it for easy navigatio
 * **[Phase 3]**: Installed `react-native-maps`.
 * **[Phase 3]**: Developed `Map.js` (v1.2) as a modular component using `Platform` detection to prevent "White Screen" crashes on Expo Web.
 * **[Phase 3]**: Verified Map rendering on Web via OpenStreetMap iframe fallback and prepared for Native rendering.
+* **[Phase 3]**: Developed `LocationSearch.js` (v1.1) featuring a floating UI and mock destination results.
+* **[Phase 3]**: Upgraded `HomeScreen.js` (v1.5) with a absolute-fill layout to prevent "White Screen" collapse on web browsers.
+* **[Phase 3]**: Implemented a conditional Bottom Panel for ride confirmation after a destination is selected.
 
 ## 7. Rollback State
 To roll back the AI's context, paste this entire document into the chat and state: "Rollback to this state." The AI will ignore previous prompt history and resume from the unchecked tasks and current code versions documented here. Also all the new changes/modification/updates must be documented after getting the valid confirmation from the user. 
