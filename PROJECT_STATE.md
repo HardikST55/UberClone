@@ -1,5 +1,5 @@
 # Uber Clone Project State
-**Last Updated:** Phase 2 - Ride API (Request Complete)
+**Last Updated:** Phase 2 - Ride APIs (Request & Accept Complete)
 **Current Phase:** Phase 2 - Backend Development & Database
 
 ## 1. Project Overview
@@ -33,12 +33,12 @@ UberClone/
 │       │   └── prisma.js         # Prisma client (v1.1)
 │       ├── controllers/
 │       │   ├── authController.js # Auth logic (v1.1)
-│       │   └── rideController.js # Ride logic (v1.0)
+│       │   └── rideController.js # Ride logic (v1.1)
 │       ├── middleware/
 │       │   └── authMiddleware.js # JWT verification (v1.0)
 │       ├── routes/
 │       │   ├── authRoutes.js     # Auth endpoints (v1.1)
-│       │   └── rideRoutes.js     # Ride endpoints (v1.0)
+│       │   └── rideRoutes.js     # Ride endpoints (v1.1)
 │       └── index.js              # Server entry point (v1.2)
 ├── user-app/                 # React Native App (Expo) for Riders
 │   ├── App.js                # Main app component
@@ -76,7 +76,7 @@ Every function must have a brief explanatory comment above it for easy navigatio
 - [x] Implement Express server setup & middleware.
 - [x] Connect PostgreSQL using an ORM (Prisma & Neon DB).
 - [x] Build Authentication APIs (User/Driver login & signup).
-- [ ] Build Ride Management APIs (Create, Accept, Cancel).
+- [x] Build Ride Management APIs (Create, Accept, Cancel). *(Create & Accept done; Cancel deferred to frontend integration)*
 - [ ] Implement WebSockets (Socket.io) for real-time location tracking.
 
 ### Phase 3: Frontend - User App
@@ -130,6 +130,8 @@ Every function must have a brief explanatory comment above it for easy navigatio
 * **[Phase 2]**: Created `authController.js` and `authRoutes.js`. Successfully tested `/api/auth/register` endpoint using thunder client, resulting in a `201 Created` database entry.
 * **[Phase 2]**: Implemented `exports.login` in `authController.js`. Successfully tested `/api/auth/login` endpoint, returning a `200 OK` with a valid JWT. Authentication APIs are fully operational.
 * **[Phase 2]**: Implemented `authMiddleware.js` for JWT route protection. Created `rideController.js` and `rideRoutes.js`. Successfully tested `/api/rides/request` endpoint to create a new ride entry in the database.
+* **[Phase 2]**: Upgraded `rideController.js` and `rideRoutes.js` to `v1.1`. Implemented `GET /available` and `PUT /:id/accept` endpoints for Drivers. 
+* **[Phase 2]**: Resolved `P2003` PostgreSQL Foreign Key constraint error by auto-creating Driver profile records during the ride acceptance flow. Successfully tested end-to-end ride matching.
 
 ## 7. Rollback State
 To roll back the AI's context, paste this entire document into the chat and state: "Rollback to this state." The AI will ignore previous prompt history and resume from the unchecked tasks and current code versions documented here. Also all the new changes/modification/updates must be documented after getting the valid confirmation from the user. 
