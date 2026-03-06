@@ -14,6 +14,7 @@ import {
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Map from "../components/Map";
 import LocationSearch from "../components/LocationSearch";
+import { API_BASE_URL } from "../config/api";
 
 export default function HomeScreen() {
   const [destination, setDestination] = useState(null);
@@ -40,7 +41,7 @@ export default function HomeScreen() {
 
       const mockPickup = { lat: 37.7749, lng: -122.4194 };
 
-      const response = await fetch("http://localhost:5000/api/rides/request", {
+      const response = await fetch(`${API_BASE_URL}/rides/request`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

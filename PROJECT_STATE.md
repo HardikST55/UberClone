@@ -87,6 +87,10 @@ UberClone/
 │       ├── components/
 │       │   ├── Map.js                # Modular Map Wrapper (v1.2 - Web Safe)
 │       │   └── LocationSearch.js     # Floating search with Mock Results (v1.1)
+|       ├── config/
+│       │   └── api.js                # Central API configuration (v1.0)
+|       ├── context/
+|       ├── navigation/
 │       └── screens/
 │           ├── LoginScreen.js        # UI & API Integration (v1.2 - Web-safe alerts)
 │           ├── RegisterScreen.js     # UI & API Integration (v1.5 - Strict Regex Validation)
@@ -209,6 +213,7 @@ _This section records changes made, reasons for modifications, and testing confi
 * **[Phase 3]**: Upgraded `authController.js` (v1.3) to provide precise error messages for login (separated email vs. password checks) to improve UX and debugging.
 * **[Phase 3]**: Upgraded `LoginScreen.js` (v1.2) to include cross-platform, web-safe alerts for error handling.
 * **[Phase 3]**: Upgraded `RegisterScreen.js` (v1.5) with strict frontend Regex validation for emails, 10-digit phone numbers, and strong passwords (minimum 8 chars, 1 uppercase, 1 lowercase, 1 number, 1 special character). Added a separate UI input for the country code.
+* **[Phase 3]**: Implemented a centralized API configuration (`src/config/api.js`) to seamlessly manage local network IP addresses for physical device testing. Updated all frontend network requests to use `API_BASE_URL`.
 
 ## 7. Rollback State
 
