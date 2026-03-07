@@ -1,7 +1,7 @@
-// File: src/screens/HomeScreen.js | Version: v1.7 | Phase: 3
-// Description: Home screen with web-safe alerts for ride requests.
+// File: src/screens/HomeScreen.js | Version: v1.9 | Phase: 3
+// Description: Robust WebSocket integration for live driver tracking and UI states.
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   StyleSheet,
@@ -15,9 +15,42 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import Map from "../components/Map";
 import LocationSearch from "../components/LocationSearch";
 import { API_BASE_URL } from "../config/api";
+import { socket } from "../utils/socket";
 
 export default function HomeScreen() {
   const [destination, setDestination] = useState(null);
+
+  // New States for Live Tracking
+  const [rideStatus, setRideStatus] = useState(null); // null, 'SEARCHING', or 'ACCEPTED'
+  const [driverLocation, setDriverLocation] = useState(null);
+  const [currentRideId, setCurrentRideId] = useState(null);
+
+  // Set up socket listeners globally for the screen ONCE
+  useEffect(() => {
+    socket.on("connect", () => {
+      console.log("✅ Socket Connected! ID:", socket.id);
+    });
+
+    socket.on("connect_error", (error) => {
+      console.log("❌ Socket Connection Error:", error.message);
+    });
+
+    // Listen for the driver broadcasting their location
+    socket.on("location_update", (locationData) => {
+      console.log("📍 Driver moved!", locationData);
+      setRideStatus("ACCEPTED");
+      v;
+      setDriverLocation(locationData);
+    });
+
+    // Cleanup ONLY when the user physically leaves the Home screen
+    return () => {
+      socket.off("connect");
+      socket.off("connect_error");
+      socket.off("location_update");
+      socket.disconnect();
+    };
+  }, []);
 
   // Helper function to handle web vs native alerts
   const showAlert = (title, message) => {
@@ -32,6 +65,7 @@ export default function HomeScreen() {
     if (!destination) return;
 
     try {
+      // 1. Retrieve the secure JWT token
       const token = await AsyncStorage.getItem("userToken");
 
       if (!token) {
@@ -39,13 +73,15 @@ export default function HomeScreen() {
         return;
       }
 
+      // 2. Mock pickup coordinates (We will replace this with real device GPS in a later phase)
       const mockPickup = { lat: 37.7749, lng: -122.4194 };
 
+      // 3. Send the request to the backend
       const response = await fetch(`${API_BASE_URL}/rides/request`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
+          Authorization: `Bearer ${token}`, // Secure the route!
         },
         body: JSON.stringify({
           pickup_lat: mockPickup.lat,
@@ -57,12 +93,20 @@ export default function HomeScreen() {
 
       const data = await response.json();
 
+      // 4. Handle the server's response
       if (response.ok) {
-        showAlert(
-          "Ride Requested Successfully!",
-          `Searching for nearby drivers.\nEstimated Fare: $${data.ride.fare_amount}`,
-        );
+        // 1. Update the UI States!
         setDestination(null);
+        setRideStatus("SEARCHING");
+
+        // 2. Prepare the socket room
+        const stringRoomId = String(data.ride.id);
+        setCurrentRideId(stringRoomId);
+
+        // 3. Connect to WebSockets
+        socket.connect();
+        console.log(`📡 Requesting to join room: ${stringRoomId}`);
+        socket.emit("join_ride", stringRoomId);
       } else {
         showAlert(
           "Request Failed",
@@ -77,13 +121,19 @@ export default function HomeScreen() {
 
   return (
     <View style={styles.container}>
-      <LocationSearch onLocationSelect={(loc) => setDestination(loc)} />
+      {/* Conditionally hide the search bar if we are currently in a ride */}
+      {!rideStatus && (
+        <LocationSearch onLocationSelect={(loc) => setDestination(loc)} />
+      )}
 
       <View style={styles.mapWrapper}>
         <Map />
       </View>
 
-      {destination && (
+      {/* --- UI OVERLAYS --- */}
+
+      {/* 1. Request Panel (Shows when a destination is picked but no ride is active) */}
+      {destination && !rideStatus && (
         <View style={styles.bottomPanel}>
           <Text style={styles.destinationTitle}>To: {destination.name}</Text>
           <TouchableOpacity
@@ -92,6 +142,24 @@ export default function HomeScreen() {
           >
             <Text style={styles.requestButtonText}>Request UberClone</Text>
           </TouchableOpacity>
+        </View>
+      )}
+
+      {/* 2. Active Ride Panel (Shows the "Finding Driver" and Live Coordinates) */}
+      {rideStatus && (
+        <View style={styles.bottomPanel}>
+          <Text style={styles.rideStatusTitle}>
+            {rideStatus === "SEARCHING"
+              ? "Finding your driver..."
+              : "Driver is on the way!"}
+          </Text>
+
+          {driverLocation && (
+            <Text style={styles.driverCoords}>
+              Driver Location: {driverLocation.lat.toFixed(4)},{" "}
+              {driverLocation.lng.toFixed(4)}
+            </Text>
+          )}
         </View>
       )}
     </View>
@@ -104,10 +172,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
     height: Platform.OS === "web" ? "100vh" : Dimensions.get("window").height,
   },
-  mapWrapper: {
-    ...StyleSheet.absoluteFillObject,
-    zIndex: 1,
-  },
+  mapWrapper: { ...StyleSheet.absoluteFillObject, zIndex: 1 },
   bottomPanel: {
     position: "absolute",
     bottom: 0,
@@ -136,4 +201,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   requestButtonText: { color: "#fff", fontSize: 18, fontWeight: "bold" },
+  rideStatusTitle: {
+    fontSize: 18,
+    fontWeight: "bold",
+    textAlign: "center",
+    marginBottom: 10,
+  },
+  driverCoords: { fontSize: 14, color: "#0066cc", textAlign: "center" },
 });

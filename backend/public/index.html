@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Mock Driver Simulator</title>
+    <script src="https://cdn.socket.io/4.7.4/socket.io.min.js"></script>
+    <style>
+        body { font-family: sans-serif; padding: 20px; max-width: 500px; }
+        .control-group { margin-bottom: 20px; padding: 15px; border: 1px solid #ccc; border-radius: 8px; }
+        input { padding: 8px; font-size: 16px; width: 100px; }
+        button { padding: 8px 15px; font-size: 16px; cursor: pointer; background: #000; color: #fff; border: none; border-radius: 5px; }
+        #status { margin-left: 10px; font-weight: bold; color: red; }
+    </style>
+</head>
+<body>
+    <h2>Mock Driver App</h2>
+    
+    <div class="control-group">
+        <label>Ride ID: </label>
+        <input type="text" id="rideIdInput" placeholder="e.g., 19">
+        <button onclick="joinRoom()">1. Join Ride</button>
+        <span id="status">Not Joined</span>
+    </div>
+
+    <div class="control-group">
+        <button onclick="sendLocation()">2. Simulate GPS Update</button>
+        <p style="font-size: 12px; color: #666;">(Click multiple times to watch the numbers change on your phone!)</p>
+    </div>
+
+    <script>
+        const socket = io("http://localhost:5000");
+        let currentRideId = null;
+
+        socket.on("connect", () => {
+            console.log("Simulator connected to server!");
+        });
+
+        // 1. Join the dynamic room
+        function joinRoom() {
+            const rideId = document.getElementById("rideIdInput").value.trim();
+            if(!rideId) {
+                alert("Please enter the Ride ID shown in your Expo terminal!");
+                return;
+            }
+            
+            // Force it to be a String to match the React Native frontend exactly
+            currentRideId = String(rideId);
+            socket.emit("join_ride", currentRideId);
+            
+            document.getElementById("status").innerText = `Joined Room: ${currentRideId}`;
+            document.getElementById("status").style.color = "green";
+            console.log(`Driver joined room ${currentRideId}`);
+        }
+
+        // 2. Simulate sending changing GPS coordinates
+        function sendLocation() {
+            if(!currentRideId) {
+                alert("Please enter a Ride ID and click '1. Join Ride' first!");
+                return;
+            }
+
+            // Create a slightly randomized offset so the coordinates actually change on the app
+            const randomOffsetLat = (Math.random() - 0.5) * 0.01;
+            const randomOffsetLng = (Math.random() - 0.5) * 0.01;
+            const lat = 37.7749 + randomOffsetLat;
+            const lng = -122.4194 + randomOffsetLng;
+
+            socket.emit("update_location", {
+                rideId: currentRideId,
+                latitude: lat,
+                longitude: lng
+            });
+            
+            console.log(`Sent GPS update to Room ${currentRideId}: Lat ${lat.toFixed(4)}, Lng ${lng.toFixed(4)}`);
+        }
+    </script>
+</body>
+</html>

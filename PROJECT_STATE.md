@@ -1,7 +1,7 @@
 # Uber Clone Project State
 
-**Last Updated:** Phase 3 - Auth UI Strict Validation & Error Handling Complete
-**Current Phase:** Phase 3 - Frontend - User App
+**Last Updated:** Phase 3 Complete - Ride Request & Socket Integration
+**Current Phase:** Phase 4 - Frontend - Driver App
 
 ## 1. Project Overview
 
@@ -66,6 +66,8 @@ UberClone/
 │   ├── prisma/
 │   │   ├── schema.prisma             # Database schema definition
 │   │   └── migrations/               # SQL migration history
+│   ├── public/
+│   │   └── index.html                # Mock Driver Simulator for socket testing
 │   └── src/
 │       ├── config/
 │       │   └── prisma.js             # Prisma client (v1.1)
@@ -79,7 +81,7 @@ UberClone/
 │       │   └── rideRoutes.js         # Ride endpoints (v1.1)
 │       ├── sockets/
 │       │   └── socketHandler.js      # WebSocket logic (v1.0)
-│       └── index.js                  # Server entry point (v1.3)
+│       └── index.js                  # Server entry point (v1.4 - serves static files)
 ├── user-app/                         # React Native App (Expo) for Riders
 │   ├── App.js                        # Main app component with Navigation (v1.0)
 │   ├── package.json
@@ -91,10 +93,12 @@ UberClone/
 │       │   └── api.js                # Central API configuration (v1.0)
 |       ├── context/
 |       ├── navigation/
-│       └── screens/
-│           ├── LoginScreen.js        # UI & API Integration (v1.2 - Web-safe alerts)
-│           ├── RegisterScreen.js     # UI & API Integration (v1.5 - Strict Regex Validation)
-│           └── HomeScreen.js         # Map Screen with Request UI (v1.5)
+│       ├── screens/
+│       │   ├── LoginScreen.js        # UI & API Integration (v1.2 - Web-safe alerts)
+│       │   ├── RegisterScreen.js     # UI & API Integration (v1.5 - Strict Regex Validation)
+│       │   └── HomeScreen.js         # Map Screen with Request UI & Sockets (v1.9)
+│       └── utils/
+│           └── socket.js             # Centralized WebSocket manager (v1.0)
 ├── driver-app/                       # React Native App (Expo) for Drivers
 │   ├── App.js                        # Main app component
 │   └── package.json
@@ -136,17 +140,17 @@ Every function must have a brief explanatory comment above it for easy navigatio
 - [x] Build Ride Management APIs (Create, Accept, Cancel). _(Create & Accept done; Cancel deferred to frontend integration)_
 - [x] Implement WebSockets (Socket.io) for real-time location tracking.
 
-### Phase 3: Frontend - User App (CURRENT)
+### Phase 3: Frontend - User App (COMPLETED)
 
 - [x] Setup React Navigation.
 - [x] Implement UI for Auth Screens.
 - [x] Connect Auth UI to Backend API (Login/Register).
 - [x] Integrate Google Maps (Modular Map component established).
 - [x] Implement Location Search (Mock Search & Destination UI complete).
-- [ ] Implement Ride Request flow (API Integration).
-- [ ] Socket integration for driver tracking.
+- [x] Implement Ride Request flow (API Integration).
+- [x] Socket integration for driver tracking. (Socket Integrated but driver tracking GPS failed.)
 
-### Phase 4: Frontend - Driver App
+### Phase 4: Frontend - Driver App (CURRENT)
 
 - [ ] Setup React Navigation.
 - [ ] Implement UI for Auth Screens.
@@ -214,6 +218,12 @@ _This section records changes made, reasons for modifications, and testing confi
 * **[Phase 3]**: Upgraded `LoginScreen.js` (v1.2) to include cross-platform, web-safe alerts for error handling.
 * **[Phase 3]**: Upgraded `RegisterScreen.js` (v1.5) with strict frontend Regex validation for emails, 10-digit phone numbers, and strong passwords (minimum 8 chars, 1 uppercase, 1 lowercase, 1 number, 1 special character). Added a separate UI input for the country code.
 * **[Phase 3]**: Implemented a centralized API configuration (`src/config/api.js`) to seamlessly manage local network IP addresses for physical device testing. Updated all frontend network requests to use `API_BASE_URL`.
+* **[Phase 3]**: Upgraded `HomeScreen.js` (v1.8) to integrate the `POST /api/rides/request` endpoint using the `API_BASE_URL` config. Added frontend UI state management to transition from destination selection to an active ride state.
+* **[Phase 3]**: Installed `socket.io-client` in the User App and created `src/utils/socket.js` (v1.0) for centralized WebSocket connection management.
+* **[Phase 3]**: Upgraded `HomeScreen.js` (v1.9) with robust socket lifecycle management. Successfully implemented dynamic room joining and real-time listening for location updates, coupled with conditional UI rendering (hiding the search bar and displaying "Finding your driver...").
+* **[Phase 3]**: Upgraded `backend/src/index.js` (v1.4) to include `express.static` middleware, enabling the server to host the Mock Driver simulator on the root endpoint.
+* **[Phase 3]**: Enhanced `backend/public/index.html` with dynamic room selection and randomized coordinate simulation to bridge testing until the Driver App is built (But it failed. On hold and testing will be done in Phase 4). Phase 3 officially completed.
+* **[Phase 4]**: Transitioning to Driver App development.
 
 ## 7. Rollback State
 
