@@ -1,6 +1,6 @@
 # Uber Clone Project State
 
-**Last Updated:** Phase 4 - Driver Auth (RBAC Verified) & Database Migration Complete
+**Last Updated:** Phase 4 - Driver Dashboard UI & Map Integration Complete
 **Current Phase:** Phase 4 - Frontend - Driver App
 
 ## 1. Project Overview
@@ -59,6 +59,11 @@ A ride-hailing platform consisting of a User App, Driver App, Backend API, and A
 UberClone/
 │
 ├── PROJECT_STATE.md                  # Current file
+├── admin-panel/                      # React.js Web Dashboard (Vite)
+│    ├── package.json
+│    └── src/
+│        ├── App.jsx                   # Main dashboard component
+│        └── main.jsx                  # React entry point
 ├── backend/                          # Node.js REST API
 │   ├── .env
 │   ├── package.json
@@ -82,8 +87,21 @@ UberClone/
 │       ├── sockets/
 │       │   └── socketHandler.js      # WebSocket logic (v1.0)
 │       └── index.js                  # Server entry point (v1.4 - serves static files)
-├── user-app/                         # React Native App (Expo) for Riders
-│   ├── App.js                        # Main app component with Navigation (v1.0)
+├── driver-app/                       # React Native App (Expo) for Drivers
+│   ├── App.js                        # Main app component with Navigation (v1.1)
+│   ├── package.json
+│   └── src/
+│       ├── config/
+│       │   └── api.js                # Central API configuration (v1.0)
+│       ├── components/
+│       │   └── Map.js                # Modular Map Wrapper with Web Fallback (v1.0)
+│       ├── screens/
+│       │   ├── LoginScreen.js        # Driver Auth & RBAC logic (v1.0)
+│       │   ├── RegisterScreen.js     # Strict Validation & Forced DRIVER Role (v1.1)
+│       │   └── HomeScreen.js         # Driver Dashboard & Online/Offline Toggle UI (v1.0)
+│       └── utils/
+└── user-app/                         # React Native App (Expo) for Riders
+├── App.js                        # Main app component with Navigation (v1.0)
 │   ├── package.json
 │   └── src/
 │       ├── components/
@@ -99,21 +117,11 @@ UberClone/
 │       │   └── HomeScreen.js         # Map Screen with Request UI & Sockets (v1.9)
 │       └── utils/
 │           └── socket.js             # Centralized WebSocket manager (v1.0)
-├── driver-app/                       # React Native App (Expo) for Drivers
-│   ├── App.js                        # Main app component
-│   └── package.json
-│   └── src/
-│       ├── config/
-│       │   └── api.js                # Central API configuration (v1.0)
-│       ├── components/
-│       ├── screens/
-│       │   └── LoginScreen.js        # Driver Auth & RBAC logic (v1.0)
-│       └── utils/
-└── admin-panel/                      # React.js Web Dashboard (Vite)
-    ├── package.json
-    └── src/
-        ├── App.jsx                   # Main dashboard component
-        └── main.jsx                  # React entry point
+├── .gitattributes
+├── .gitignore
+├── DB_STRUCTURE.md
+└── PROJECT_STATE.md
+
 
 ## 4. Coding & Versioning Standards
 
@@ -160,7 +168,7 @@ Every function must have a brief explanatory comment above it for easy navigatio
 ### Phase 4: Frontend - Driver App (CURRENT)
 
 - [x] Setup React Navigation.
-- [ ] Implement UI for Auth Screens. (In Progress)
+- [x] Implement UI for Auth Screens.
 - [ ] Online/Offline toggle logic.
 - [ ] Ride Acceptance flow (incoming request UI).
 - [ ] Map navigation to user and destination.
@@ -238,6 +246,12 @@ _This section records changes made, reasons for modifications, and testing confi
 * **[Phase 4]**: Migrated database hosting from AWS-Singapore to Azure-Frankfurt to resolve persistent local network/port 5432 connectivity issues.
 * **[Phase 4]**: Bypassed Prisma `P1001` connection errors by generating raw SQL via `npx prisma migrate diff` and executing it directly in the Neon Console SQL Editor to establish the database schema.
 * **[Phase 4]**: Verified Role-Based Access Control (RBAC) in `driver-app` LoginScreen. Successfully confirmed that the app blocks RIDER accounts from authenticating and accessing the driver dashboard.
+* **[Phase 4]**: Developed `driver-app/src/screens/RegisterScreen.js` (v1.1) mapping to the database schema. Included optional `middle_name` field, strict regex validations matching the User App, and hardcoded RBAC role `DRIVER` in the API payload.
+* **[Phase 4]**: Documented MVP architectural limitation regarding the `users` table unique constraints (email/phone), requiring strictly separate accounts for Riders and Drivers during Phase 4 testing.
+* **[Phase 4]**: Installed `react-native-maps` in the `driver-app`. 
+* **[Phase 4]**: Built `driver-app/src/components/Map.js` (v1.0) utilizing a web-safe fallback iframe to prevent browser crashes.
+* **[Phase 4]**: Developed `driver-app/src/screens/HomeScreen.js` (v1.0) featuring a full-screen driver dashboard and local state management for the "Go Online/Offline" toggle UI.
+* **[Phase 4]**: Integrated real screens into `driver-app/App.js` navigation stack, replacing dummy placeholders.
 
 ## 7. Rollback State
 

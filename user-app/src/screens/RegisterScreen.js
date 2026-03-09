@@ -165,7 +165,7 @@ export default function RegisterScreen({ navigation }) {
 
       <TextInput
         style={styles.input}
-        placeholder="Password *"
+        placeholder="Secure Password *"
         value={password}
         onChangeText={setPassword}
         secureTextEntry

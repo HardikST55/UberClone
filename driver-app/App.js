@@ -8,20 +8,9 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
 // Import Screens
 import LoginScreen from "./src/screens/LoginScreen";
+import RegisterScreen from "./src/screens/RegisterScreen";
+import HomeScreen from './src/screens/HomeScreen';
 
-// --- TEMPORARY DUMMY SCREENS ---
-// We will move these to their own files in the next steps!
-const RegisterScreen = () => (
-  <View style={styles.dummyContainer}>
-    <Text>Driver Registration Coming Soon</Text>
-  </View>
-);
-const HomeScreen = () => (
-  <View style={styles.dummyContainer}>
-    <Text>Driver Dashboard Coming Soon</Text>
-  </View>
-);
-// -------------------------------
 
 const Stack = createNativeStackNavigator();
 
