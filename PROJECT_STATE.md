@@ -102,6 +102,7 @@ UberClone/
 │       │   ├── RegisterScreen.js     # Strict Validation & Forced DRIVER Role (v1.1)
 │       │   └── HomeScreen.js         # Driver Dashboard & API Toggle UI (v1.1)
 │       └── utils/
+│           └── socket.js             # Centralized WebSocket manager (v1.0)
 ├── user-app/                         # React Native App (Expo) for Riders
 │   ├──App.js                        # Main app component with Navigation (v1.0)
 │   ├── package.json
@@ -114,7 +115,7 @@ UberClone/
 |       ├── context/
 |       ├── navigation/
 │       ├── screens/
-│       │   ├── LoginScreen.js        # UI & API Integration (v1.2 - Web-safe alerts)
+│       │   ├── LoginScreen.js        # UI & API Integration (v1.3 - Driver RBAC Block)
 │       │   ├── RegisterScreen.js     # UI & API Integration (v1.5 - Strict Regex Validation)
 │       │   └── HomeScreen.js         # Map Screen with Request UI & Sockets (v1.9)
 │       └── utils/
@@ -172,7 +173,7 @@ Every function must have a brief explanatory comment above it for easy navigatio
 - [x] Setup React Navigation.
 - [x] Implement UI for Auth Screens.
 - [x] Online/Offline toggle logic.
-- [ ] Ride Acceptance flow (incoming request UI).
+- [x] Ride Acceptance flow (incoming request UI).
 - [ ] Map navigation to user and destination.
 
 ### Phase 5: Admin Panel
@@ -258,6 +259,11 @@ _This section records changes made, reasons for modifications, and testing confi
 * **[Phase 4]**: Resolved Prisma `BigInt` type mismatch by explicitly converting JWT string payloads (`req.user.id`) to `BigInt` within the driver controller.
 * **[Phase 4]**: Upgraded `driver-app/src/config/api.js` (v1.1) with dynamic network routing, automatically switching between `localhost` for web browser testing and a physical LAN IP for mobile Hotspot testing to bypass Private Network Access (PNA) blocks.
 * **[Phase 4]**: Upgraded `driver-app/src/screens/HomeScreen.js` (v1.1) to integrate the `PUT /api/drivers/status` endpoint. Successfully verified end-to-end database updates for the "Go Online/Offline" toggle UI.
+* **[Phase 4]**: Upgraded `user-app/src/screens/LoginScreen.js` (v1.3) to include strict Role-Based Access Control (RBAC), preventing accounts with the `DRIVER` role from accessing the Rider application.
+* **[Phase 4]**: Installed `socket.io-client` in the `driver-app`. 
+* **[Phase 4]**: Created `driver-app/src/utils/socket.js` (v1.0) with dynamic IP configuration for Web/Mobile testing.
+* **[Phase 4]**: Upgraded `driver-app/src/screens/HomeScreen.js` (v1.3) to manage WebSocket lifecycles dynamically tied to the driver's Online/Offline status.
+* **[Phase 4]**: Implemented the Incoming Ride UI overlay in the Driver Dashboard, successfully listening for and capturing `new_ride_request` socket events.
 
 ## 7. Rollback State
 
