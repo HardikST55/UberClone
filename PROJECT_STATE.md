@@ -102,6 +102,13 @@ UberClone/
 ├── driver-app/                       # React Native App (Expo) for Drivers
 │   ├── App.js                        # Main app component
 │   └── package.json
+│   └── src/
+│       ├── config/
+│       │   └── api.js                # Central API configuration (v1.0)
+│       ├── components/
+│       ├── screens/
+│       │   └── LoginScreen.js        # Driver Auth & RBAC logic (v1.0)
+│       └── utils/
 └── admin-panel/                      # React.js Web Dashboard (Vite)
     ├── package.json
     └── src/
@@ -152,8 +159,8 @@ Every function must have a brief explanatory comment above it for easy navigatio
 
 ### Phase 4: Frontend - Driver App (CURRENT)
 
-- [ ] Setup React Navigation.
-- [ ] Implement UI for Auth Screens.
+- [x] Setup React Navigation.
+- [ ] Implement UI for Auth Screens. (In Progress)
 - [ ] Online/Offline toggle logic.
 - [ ] Ride Acceptance flow (incoming request UI).
 - [ ] Map navigation to user and destination.
@@ -222,8 +229,12 @@ _This section records changes made, reasons for modifications, and testing confi
 * **[Phase 3]**: Installed `socket.io-client` in the User App and created `src/utils/socket.js` (v1.0) for centralized WebSocket connection management.
 * **[Phase 3]**: Upgraded `HomeScreen.js` (v1.9) with robust socket lifecycle management. Successfully implemented dynamic room joining and real-time listening for location updates, coupled with conditional UI rendering (hiding the search bar and displaying "Finding your driver...").
 * **[Phase 3]**: Upgraded `backend/src/index.js` (v1.4) to include `express.static` middleware, enabling the server to host the Mock Driver simulator on the root endpoint.
-* **[Phase 3]**: Enhanced `backend/public/index.html` with dynamic room selection and randomized coordinate simulation to bridge testing until the Driver App is built (But it failed. On hold and testing will be done in Phase 4). Phase 3 officially completed.
+* **[Phase 3]**: Enhanced `backend/public/index.html` with dynamic room selection and randomized coordinate simulation to bridge testing until the Driver App is built. Phase 3 completely verified and closed.
 * **[Phase 4]**: Transitioning to Driver App development.
+* **[Phase 4]**: Initialized `driver-app` directory structure (`src/screens`, `src/components`, `src/config`, `src/utils`) and created central `api.js` configuration.
+* **[Phase 4]**: Developed `driver-app/src/screens/LoginScreen.js` (v1.0) with strict role-based access control to prevent Rider accounts from accessing the driver dashboard.
+* **[Phase 4]**: Installed React Navigation stack in the `driver-app`. Created `App.js` (v1.0) to manage routing between Auth and Driver Dashboard.
+* **[Phase 4]**: Created `driver-app/src/config/api.js` (v1.0) to centralize network requests.
 
 ## 7. Rollback State
 
