@@ -1,6 +1,6 @@
 # Uber Clone Project State
 
-**Last Updated:** Phase 3 Complete - Ride Request & Socket Integration
+**Last Updated:** Phase 4 - Driver Auth (RBAC Verified) & Database Migration Complete
 **Current Phase:** Phase 4 - Frontend - Driver App
 
 ## 1. Project Overview
@@ -13,7 +13,7 @@ A ride-hailing platform consisting of a User App, Driver App, Backend API, and A
 
 - **IDE / Editor:** Visual Studio Code (VS Code)
 - **Backend Runtime:** Node.js (v20.x LTS)
-- **Database:** PostgreSQL (v16.x LTS) hosted on Neon DB (AWS Asia Singapore)
+- **Database:** PostgreSQL (v16.x LTS) hosted on Neon DB (Azure Frankfurt)
 - **ORM:** Prisma (v6.x / v7.x compatible) with @prisma/adapter-pg
 - **Cloud Hosting:** AWS (EC2/RDS/S3) — Planned
 
@@ -235,6 +235,9 @@ _This section records changes made, reasons for modifications, and testing confi
 * **[Phase 4]**: Developed `driver-app/src/screens/LoginScreen.js` (v1.0) with strict role-based access control to prevent Rider accounts from accessing the driver dashboard.
 * **[Phase 4]**: Installed React Navigation stack in the `driver-app`. Created `App.js` (v1.0) to manage routing between Auth and Driver Dashboard.
 * **[Phase 4]**: Created `driver-app/src/config/api.js` (v1.0) to centralize network requests.
+* **[Phase 4]**: Migrated database hosting from AWS-Singapore to Azure-Frankfurt to resolve persistent local network/port 5432 connectivity issues.
+* **[Phase 4]**: Bypassed Prisma `P1001` connection errors by generating raw SQL via `npx prisma migrate diff` and executing it directly in the Neon Console SQL Editor to establish the database schema.
+* **[Phase 4]**: Verified Role-Based Access Control (RBAC) in `driver-app` LoginScreen. Successfully confirmed that the app blocks RIDER accounts from authenticating and accessing the driver dashboard.
 
 ## 7. Rollback State
 
