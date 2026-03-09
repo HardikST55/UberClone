@@ -264,6 +264,10 @@ _This section records changes made, reasons for modifications, and testing confi
 * **[Phase 4]**: Created `driver-app/src/utils/socket.js` (v1.0) with dynamic IP configuration for Web/Mobile testing.
 * **[Phase 4]**: Upgraded `driver-app/src/screens/HomeScreen.js` (v1.3) to manage WebSocket lifecycles dynamically tied to the driver's Online/Offline status.
 * **[Phase 4]**: Implemented the Incoming Ride UI overlay in the Driver Dashboard, successfully listening for and capturing `new_ride_request` socket events.
+* **[Phase 4]**: Globally exposed `socket.io` instance via Express `app.set('io', io)` in `backend/src/index.js` to allow HTTP controllers to trigger WebSocket broadcasts.
+* **[Phase 4]**: Upgraded `backend/src/controllers/rideController.js` (v1.2) to emit `new_ride_request` via WebSockets immediately after creating a ride record in the database.
+* **[Phase 4]**: Fixed `ReferenceError` in `driver-app/src/screens/HomeScreen.js` by restoring the `declineRide` handler. 
+* **[Phase 4]**: Successfully completed end-to-end integration test: User App requests ride -> Backend saves to DB & broadcasts -> Driver App receives socket event & displays UI -> Driver accepts -> Backend `PUT /api/rides/:id/accept` updates DB with `driver_id`.
 
 ## 7. Rollback State
 

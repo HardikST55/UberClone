@@ -1,4 +1,4 @@
-// File: src/index.js | Version: v1.4 | Phase: 2
+// File: src/index.js | Version: v1.5 | Phase: 2
 // Description: Main entry point for the backend Express server with WebSockets.
 
 const express = require('express');
@@ -30,6 +30,8 @@ const io = new Server(server, {
     methods: ['GET', 'POST']
   }
 });
+
+app.set('io', io); // This makes the socket radio available globally to all your routes!
 
 // --- MIDDLEWARE (Must be defined first) ---
 app.use(cors());

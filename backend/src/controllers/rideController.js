@@ -1,4 +1,4 @@
-// File: src/controllers/rideController.js | Version: v1.1 | Phase: 2
+// File: src/controllers/rideController.js | Version: v1.2 | Phase: 2
 // Description: Handles ride creation, acceptance, and updates.
 
 const prisma = require('../config/prisma');
@@ -32,6 +32,20 @@ exports.requestRide = async (req, res) => {
         status: 'REQUESTED'
       }
     });
+
+    // Broadcast block
+    const io = req.app.get('io');
+    if (io) {
+      console.log(`📣 Broadcasting new ride ${newRide.id} to all drivers!`);
+      io.emit('new_ride_request', {
+        id: newRide.id.toString(), // CRITICAL: Convert BigInt to string for WebSocket transmission
+        pickup_lat: newRide.pickup_lat,
+        pickup_lng: newRide.pickup_lng,
+        drop_lat: newRide.drop_lat,
+        drop_lng: newRide.drop_lng,
+        fare_amount: newRide.fare_amount.toString() 
+      });
+    }
 
     // Note: Prisma returns BigInts as standard JS BigInt objects which cannot be cleanly converted to JSON by default.
     // We convert it to a string for the response.

@@ -102,11 +102,42 @@ export default function HomeScreen() {
   };
 
   // --- HANDLE RIDE ACTION ---
-  const acceptRide = () => {
-    console.log("Ride Accepted! ID:", incomingRide.id);
-    // We will wire this to the backend /accept endpoint next!
-    showAlert("Ride Accepted!", "Routing to pickup location...");
-    setIncomingRide(null); // Hide UI for now
+  const acceptRide = async () => {
+    console.log("Attempting to accept Ride ID:", incomingRide?.id);
+    setIsLoading(true);
+
+    try {
+      const token = await AsyncStorage.getItem('driverToken');
+      
+      const response = await fetch(`${API_BASE_URL}/rides/${incomingRide.id}/accept`, {
+        method: 'PUT',
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}` 
+        }
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        showAlert('Ride Accepted!', 'Routing to pickup location...');
+        
+        socket.emit('ride_accepted', {
+          rideId: incomingRide.id,
+          driverId: data.ride.driver_id 
+        });
+
+        setIncomingRide(null); 
+      } else {
+        showAlert('Acceptance Failed', data.message || 'Someone else might have accepted this ride.');
+        setIncomingRide(null); 
+      }
+    } catch (error) {
+      console.error('Accept Ride Error:', error);
+      showAlert('Network Error', 'Could not reach the server.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const declineRide = () => {
