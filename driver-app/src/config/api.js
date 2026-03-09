@@ -1,7 +1,13 @@
-// File: src/config/api.js | Version: v1.0 | Phase: 4
-// Description: Centralized API configuration for the Driver frontend.
+// File: src/config/api.js | Version: v1.1 | Phase: 4
+// Description: Smart API configuration handling both Web and Mobile environments.
 
-const LOCAL_IP = '172.20.10.14'; // Update this if your PC's IP changes!
+import { Platform } from 'react-native';
+
+// UPDATE THIS to your computer's current Wi-Fi/Hotspot IPv4 address!
+const LOCAL_IP = '172.20.10.14'; 
 const PORT = '5000';
 
-export const API_BASE_URL = `http://${LOCAL_IP}:${PORT}/api`;
+// Dynamically choose the host based on where the app is running
+const HOST = Platform.OS === 'web' ? 'localhost' : LOCAL_IP;
+
+export const API_BASE_URL = `http://${HOST}:${PORT}/api`;

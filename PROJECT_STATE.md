@@ -78,12 +78,14 @@ UberClone/
 │       │   └── prisma.js             # Prisma client (v1.1)
 │       ├── controllers/
 │       │   ├── authController.js     # Auth logic (v1.3 - Precise login errors)
-│       │   └── rideController.js     # Ride logic (v1.1)
+│       │   ├── rideController.js     # Ride logic (v1.1)
+│       │   └── driverController.js   # Driver status & Prisma upserts (v1.1)
 │       ├── middleware/
 │       │   └── authMiddleware.js     # JWT verification (v1.0)
 │       ├── routes/
 │       │   ├── authRoutes.js         # Auth endpoints (v1.1)
-│       │   └── rideRoutes.js         # Ride endpoints (v1.1)
+│       │   ├── rideRoutes.js         # Ride endpoints (v1.1)
+│       │   └── driverRoutes.js       # Driver endpoints (v1.0)
 │       ├── sockets/
 │       │   └── socketHandler.js      # WebSocket logic (v1.0)
 │       └── index.js                  # Server entry point (v1.4 - serves static files)
@@ -92,16 +94,16 @@ UberClone/
 │   ├── package.json
 │   └── src/
 │       ├── config/
-│       │   └── api.js                # Central API configuration (v1.0)
+│       │   └── api.js                # Smart API config for Web/Mobile (v1.1)
 │       ├── components/
 │       │   └── Map.js                # Modular Map Wrapper with Web Fallback (v1.0)
 │       ├── screens/
 │       │   ├── LoginScreen.js        # Driver Auth & RBAC logic (v1.0)
 │       │   ├── RegisterScreen.js     # Strict Validation & Forced DRIVER Role (v1.1)
-│       │   └── HomeScreen.js         # Driver Dashboard & Online/Offline Toggle UI (v1.0)
+│       │   └── HomeScreen.js         # Driver Dashboard & API Toggle UI (v1.1)
 │       └── utils/
-└── user-app/                         # React Native App (Expo) for Riders
-├── App.js                        # Main app component with Navigation (v1.0)
+├── user-app/                         # React Native App (Expo) for Riders
+│   ├──App.js                        # Main app component with Navigation (v1.0)
 │   ├── package.json
 │   └── src/
 │       ├── components/
@@ -169,7 +171,7 @@ Every function must have a brief explanatory comment above it for easy navigatio
 
 - [x] Setup React Navigation.
 - [x] Implement UI for Auth Screens.
-- [ ] Online/Offline toggle logic.
+- [x] Online/Offline toggle logic.
 - [ ] Ride Acceptance flow (incoming request UI).
 - [ ] Map navigation to user and destination.
 
@@ -252,6 +254,10 @@ _This section records changes made, reasons for modifications, and testing confi
 * **[Phase 4]**: Built `driver-app/src/components/Map.js` (v1.0) utilizing a web-safe fallback iframe to prevent browser crashes.
 * **[Phase 4]**: Developed `driver-app/src/screens/HomeScreen.js` (v1.0) featuring a full-screen driver dashboard and local state management for the "Go Online/Offline" toggle UI.
 * **[Phase 4]**: Integrated real screens into `driver-app/App.js` navigation stack, replacing dummy placeholders.
+* **[Phase 4]**: Developed `backend/src/controllers/driverController.js` (v1.1) and `driverRoutes.js` (v1.0) to handle driver status updates. Implemented Prisma `upsert` logic to dynamically create or update `drivers` table records.
+* **[Phase 4]**: Resolved Prisma `BigInt` type mismatch by explicitly converting JWT string payloads (`req.user.id`) to `BigInt` within the driver controller.
+* **[Phase 4]**: Upgraded `driver-app/src/config/api.js` (v1.1) with dynamic network routing, automatically switching between `localhost` for web browser testing and a physical LAN IP for mobile Hotspot testing to bypass Private Network Access (PNA) blocks.
+* **[Phase 4]**: Upgraded `driver-app/src/screens/HomeScreen.js` (v1.1) to integrate the `PUT /api/drivers/status` endpoint. Successfully verified end-to-end database updates for the "Go Online/Offline" toggle UI.
 
 ## 7. Rollback State
 

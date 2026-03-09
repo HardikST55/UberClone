@@ -2,7 +2,7 @@
 // Description: Centralized API configuration for the frontend.
 // IMPORTANT: Update LOCAL_IP if your computer's Wi-Fi IP address changes.
 
-const LOCAL_IP = '192.168.29.43'; // Your current computer IP
+const LOCAL_IP = '172.20.10.14'; // Your current computer IP
 const PORT = '5000';
 
 export const API_BASE_URL = `http://${LOCAL_IP}:${PORT}/api`;

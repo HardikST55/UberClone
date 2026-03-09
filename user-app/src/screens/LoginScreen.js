@@ -38,6 +38,17 @@ export default function LoginScreen({ navigation }) {
       const data = await response.json();
 
       if (response.ok) {
+        // --- ADD THIS STRICT ROLE CHECK ---
+        if (data.user.role.toUpperCase() !== "RIDER") {
+          showAlert(
+            "Access Denied",
+            "This account is registered as a Driver. Please use the UberClone Driver app.",
+          );
+          return;
+        }
+        // ----------------------------------
+
+        // Save token securely
         await AsyncStorage.setItem("userToken", data.token);
         navigation.navigate("Home");
       } else {

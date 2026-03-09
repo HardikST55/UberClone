@@ -12,13 +12,48 @@ import {
   Dimensions,
 } from "react-native";
 import Map from "../components/Map";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { API_BASE_URL } from "../config/api";
 
 export default function HomeScreen() {
   const [isOnline, setIsOnline] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
-  const toggleOnlineStatus = () => {
-    // In the next step, we will connect this to the backend to update the database
-    setIsOnline(!isOnline);
+  const toggleOnlineStatus = async () => {
+    setIsLoading(true);
+    const newStatus = !isOnline;
+
+    try {
+      const token = await AsyncStorage.getItem("driverToken");
+
+      if (!token) {
+        showAlert("Auth Error", "Please log in again.");
+        setIsLoading(false);
+        return;
+      }
+
+      const response = await fetch(`${API_BASE_URL}/drivers/status`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ is_online: newStatus }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setIsOnline(data.is_online); // Update UI only if DB update succeeds
+      } else {
+        showAlert("Update Failed", data.message || "Could not update status.");
+      }
+    } catch (error) {
+      console.error("Status Toggle Error:", error);
+      showAlert("Network Error", "Could not reach the server.");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -48,6 +83,7 @@ export default function HomeScreen() {
         </Text>
 
         <TouchableOpacity
+          disabled={isLoading}
           style={[
             styles.toggleButton,
             isOnline ? styles.offlineButton : styles.onlineButton,
