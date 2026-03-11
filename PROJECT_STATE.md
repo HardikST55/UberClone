@@ -1,6 +1,6 @@
 # Uber Clone Project State
 
-**Last Updated:** Phase 4 Completed - Real-Time GPS Tracking & Ride Dispatch Complete
+**Last Updated:** Phase 5 - Admin authentication (Completed)
 **Current Phase:** Phase 5 - Admin Panel
 
 ## 1. Project Overview
@@ -60,8 +60,11 @@ UberClone/
 ├── admin-panel/                      # React.js Web Dashboard (Vite)
 │    ├── package.json
 │    └── src/
-│        ├── App.jsx                  # Main dashboard component
-│        └── main.jsx                 # React entry point
+│       ├── App.jsx                  # Main dashboard component
+│       ├── main.jsx                 # React entry point
+│       └── pages/
+│           ├── Login.jsx            # Secure Admin login with RBAC (v1.0)
+│           └── Dashboard.jsx        # Admin Command Center placeholder (v1.0)
 ├── backend/                          # Node.js REST API
 │   ├── .env
 │   ├── package.json
@@ -171,7 +174,7 @@ Every function must have a brief explanatory comment above it for easy navigatio
 - [x] Map navigation to user and destination (Real-time GPS).
 
 ### Phase 5: Admin Panel (CURRENT)
-- [ ] Admin authentication.
+- [x] Admin authentication.
 - [ ] Dashboard for real-time ride monitoring.
 - [ ] User and Driver management tables.
 
@@ -265,6 +268,9 @@ _This section records changes made, reasons for modifications, and testing confi
 * **[Phase 4]**: Upgraded `driver-app/src/components/Map.js` (v1.1) and `user-app/src/components/Map.js` (v1.3) to dynamically render native `<Marker>` components (Blue for Driver, Green for Pickup) securely skipping the web fallback.
 * **[Phase 4]**: Upgraded `user-app/src/screens/HomeScreen.js` (v2.0) to request foreground location permissions, extract true physical GPS coordinates, and transmit real-world data to the Neon DB.
 * **[Phase 4]**: Upgraded `driver-app/src/screens/HomeScreen.js` (v1.4) to implement `Location.watchPositionAsync`. Automatically streams live driver movements via WebSockets to the Rider's map interface. Phase 4 officially completed!
+* **[Phase 5]**: Initialized `react-router-dom` and `lucide-react` for the Vite-based Admin Panel web application.
+* **[Phase 5]**: Developed `admin-panel/src/pages/Login.jsx` (v1.0) with strict Role-Based Access Control. Validated that `RIDER` and `DRIVER` tokens are explicitly rejected, requiring an `ADMIN` role to proceed.
+* **[Phase 5]**: Implemented `admin-panel/src/App.jsx` (v1.1) with protected routing, successfully guarding the Dashboard component from unauthenticated access.
 
 ## 7. Rollback State
 
