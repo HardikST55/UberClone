@@ -1,7 +1,7 @@
 # Uber Clone Project State
 
-**Last Updated:** Phase 5 - Admin authentication (Completed)
-**Current Phase:** Phase 5 - Admin Panel
+**Last Updated:** Phase 5 Completed - Admin Command Center & Analytics Complete
+**Current Phase:** Phase 6 - Integrations & Payments
 
 ## 1. Project Overview
 
@@ -45,6 +45,9 @@ A ride-hailing platform consisting of a User App, Driver App, Backend API, and A
 
 - **Framework:** React.js (v18.2.x LTS)
 - **Build Tool:** Vite
+- **Routing:** react-router-dom
+- **Styling:** tailwindcss (v3.x), postcss, autoprefixer
+- **UI Assets:** lucide-react
 
 # External Integrations (Modular MVP)
 
@@ -59,12 +62,17 @@ UberClone/
 ├── PROJECT_STATE.md                  # Current file
 ├── admin-panel/                      # React.js Web Dashboard (Vite)
 │    ├── package.json
+│    ├── tailwind.config.js           # Tailwind v3 Configuration
+│    ├── postcss.config.js            # PostCSS Configuration
 │    └── src/
-│       ├── App.jsx                  # Main dashboard component
-│       ├── main.jsx                 # React entry point
+│       ├── App.jsx                   # Main router and route guards (v1.1)
+│       ├── main.jsx                  # React entry point
+│       ├── index.css                 # Global styles & Tailwind directives
+│       ├── config/
+│       │   └── api.js                # Smart API config via window.location (v1.1)
 │       └── pages/
-│           ├── Login.jsx            # Secure Admin login with RBAC (v1.0)
-│           └── Dashboard.jsx        # Admin Command Center placeholder (v1.0)
+│           ├── Login.jsx             # Secure Admin login with RBAC (v1.0)
+│           └── Dashboard.jsx         # Premium Tailwind Admin Dashboard (v1.6)
 ├── backend/                          # Node.js REST API
 │   ├── .env
 │   ├── package.json
@@ -107,7 +115,7 @@ UberClone/
 │       └── utils/
 │           └── socket.js             # Centralized WebSocket manager (v1.0)
 ├── user-app/                         # React Native App (Expo) for Riders
-│   ├──App.js                        # Main app component with Navigation (v1.0)
+│   ├──App.js                         # Main app component with Navigation (v1.0)
 │   ├── package.json
 │   └── src/
 │       ├── components/
@@ -175,12 +183,12 @@ Every function must have a brief explanatory comment above it for easy navigatio
 - [x] Ride Acceptance flow (incoming request UI).
 - [x] Map navigation to user and destination (Real-time GPS).
 
-### Phase 5: Admin Panel (CURRENT)
+### Phase 5: Admin Panel (COMPLETED)
 - [x] Admin authentication.
-- [ ] Dashboard for real-time ride monitoring.
-- [ ] User and Driver management tables.
+- [x] Dashboard for real-time ride monitoring.
+- [x] User and Driver management tables.
 
-### Phase 6: Integrations & Payments
+### Phase 6: Integrations & Payments (CURRENT)
 - [ ] Firebase Push Notifications (FCM) setup for both apps.
 - [ ] PayPal integration for checkout processing.
 - [ ] Prepare modular payment adapter for future upgrades.
@@ -277,6 +285,9 @@ _This section records changes made, reasons for modifications, and testing confi
 * **[Phase 5]**: Created `backend/src/routes/adminRoutes.js` (v1.0) to expose protected GET endpoints (`/stats`, `/users`, `/drivers`, `/rides`), successfully routed through the existing JWT `authMiddleware`.
 * **[Phase 5]**: Mounted `/api/admin` routes in `backend/src/index.js`.
 * **[Phase 5]**: Successfully verified end-to-end admin data retrieval via Thunder Client, confirming `200 OK` JSON responses with live Neon database metrics.
+* **[Phase 5]**: Built `admin-panel/src/config/api.js` (v1.1) utilizing `window.location` logic to dynamically toggle API requests between `localhost` and the physical LAN IP based on the accessing device. Confirmed cross-device capability via Vite's `--host` flag.
+* **[Phase 5]**: Migrated Admin Panel styling architecture to `tailwindcss@3`, generating `tailwind.config.js` and `postcss.config.js`. Replaced inline styles and Vite default CSS.
+* **[Phase 5]**: Developed `Dashboard.jsx` (v1.6) utilizing Tailwind CSS. Implemented a highly polished, responsive "glassmorphism" UI with a mobile-collapsing sidebar, icon-integrated stat cards, and dynamic status-colored data tables. Phase 5 officially complete!
 
 ## 7. Rollback State
 
