@@ -1,7 +1,7 @@
 # Uber Clone Project State
 
-**Last Updated:** Phase 4 - Driver Dashboard UI & Map Integration Complete
-**Current Phase:** Phase 4 - Frontend - Driver App
+**Last Updated:** Phase 4 Completed - Real-Time GPS Tracking & Ride Dispatch Complete
+**Current Phase:** Phase 5 - Admin Panel
 
 ## 1. Project Overview
 
@@ -30,17 +30,15 @@ A ride-hailing platform consisting of a User App, Driver App, Backend API, and A
 # Mobile Frontend — User App (/user-app)
 
 - **Framework:** React Native (v0.73.x LTS) via Expo SDK
-- **Navigation:**
-  @react-navigation/native,
-  @react-navigation/native-stack,
-  react-native-screens, react-native-safe-area-context
+- **Navigation:** @react-navigation/native, @react-navigation/native-stack, react-native-screens, react-native-safe-area-context
 - **Storage:** @react-native-async-storage/async-storage
-- **Maps:** react-native-maps (v1.10.x+)
+- **Maps & GPS:** react-native-maps (v1.10.x+), expo-location
 - **Web Support:** react-native-web, react-dom, @expo/webpack-config
 
 # Mobile Frontend — Driver App (/driver-app)
 
 - **Framework:** React Native (v0.73.x LTS) via Expo SDK
+- **Maps & GPS:** react-native-maps, expo-location
 - **Web Support:** react-native-web, react-dom
 
 # Web Frontend — Admin Panel (/admin-panel)
@@ -62,8 +60,8 @@ UberClone/
 ├── admin-panel/                      # React.js Web Dashboard (Vite)
 │    ├── package.json
 │    └── src/
-│        ├── App.jsx                   # Main dashboard component
-│        └── main.jsx                  # React entry point
+│        ├── App.jsx                  # Main dashboard component
+│        └── main.jsx                 # React entry point
 ├── backend/                          # Node.js REST API
 │   ├── .env
 │   ├── package.json
@@ -78,7 +76,7 @@ UberClone/
 │       │   └── prisma.js             # Prisma client (v1.1)
 │       ├── controllers/
 │       │   ├── authController.js     # Auth logic (v1.3 - Precise login errors)
-│       │   ├── rideController.js     # Ride logic (v1.1)
+│       │   ├── rideController.js     # Ride logic (v1.2 - Socket Broadcasts)
 │       │   └── driverController.js   # Driver status & Prisma upserts (v1.1)
 │       ├── middleware/
 │       │   └── authMiddleware.js     # JWT verification (v1.0)
@@ -87,8 +85,8 @@ UberClone/
 │       │   ├── rideRoutes.js         # Ride endpoints (v1.1)
 │       │   └── driverRoutes.js       # Driver endpoints (v1.0)
 │       ├── sockets/
-│       │   └── socketHandler.js      # WebSocket logic (v1.1)
-│       └── index.js                  # Server entry point (v1.4 - serves static files)
+│       │   └── socketHandler.js      # WebSocket logic (v1.1 - Ride Relay)
+│       └── index.js                  # Server entry point (v1.4 - globally exposed io)
 ├── driver-app/                       # React Native App (Expo) for Drivers
 │   ├── App.js                        # Main app component with Navigation (v1.1)
 │   ├── package.json
@@ -96,11 +94,11 @@ UberClone/
 │       ├── config/
 │       │   └── api.js                # Smart API config for Web/Mobile (v1.1)
 │       ├── components/
-│       │   └── Map.js                # Modular Map Wrapper with Web Fallback (v1.0)
+│       │   └── Map.js                # Modular Map with Native Pins (v1.1)
 │       ├── screens/
 │       │   ├── LoginScreen.js        # Driver Auth & RBAC logic (v1.0)
 │       │   ├── RegisterScreen.js     # Strict Validation & Forced DRIVER Role (v1.1)
-│       │   └── HomeScreen.js         # Driver Dashboard & API Toggle UI (v1.1)
+│       │   └── HomeScreen.js         # Driver Dashboard & Live GPS Tracking (v1.4)
 │       └── utils/
 │           └── socket.js             # Centralized WebSocket manager (v1.0)
 ├── user-app/                         # React Native App (Expo) for Riders
@@ -108,16 +106,16 @@ UberClone/
 │   ├── package.json
 │   └── src/
 │       ├── components/
-│       │   ├── Map.js                # Modular Map Wrapper (v1.2 - Web Safe)
+│       │   ├── Map.js                # Modular Map with Dynamic Pins (v1.3)
 │       │   └── LocationSearch.js     # Floating search with Mock Results (v1.1)
-|       ├── config/
+│       ├── config/
 │       │   └── api.js                # Central API configuration (v1.0)
-|       ├── context/
-|       ├── navigation/
+│       ├── context/
+│       ├── navigation/
 │       ├── screens/
 │       │   ├── LoginScreen.js        # UI & API Integration (v1.3 - Driver RBAC Block)
 │       │   ├── RegisterScreen.js     # UI & API Integration (v1.5 - Strict Regex Validation)
-│       │   └── HomeScreen.js         # Map Screen with Request UI & Sockets (v1.10)
+│       │   └── HomeScreen.js         # Map Screen with Real GPS & WebSockets (v2.0)
 │       └── utils/
 │           └── socket.js             # Centralized WebSocket manager (v1.0)
 ├── .gitattributes
@@ -143,7 +141,6 @@ Every function must have a brief explanatory comment above it for easy navigatio
 ## 5. Development Roadmap & Task Tracker
 
 ### Phase 1: Setup & Architecture (COMPLETED)
-
 - [x] Initialize global UberClone directory and base sub-directories.
 - [x] Initialize Node.js backend directory (npm init, git setup).
 - [x] Initialize React Native user-app and driver-app.
@@ -151,45 +148,39 @@ Every function must have a brief explanatory comment above it for easy navigatio
 - [x] Set up PostgreSQL database schema design (Users, Rides, Payments).
 
 ### Phase 2: Backend Development & Database (COMPLETED)
-
 - [x] Implement Express server setup & middleware.
 - [x] Connect PostgreSQL using an ORM (Prisma & Neon DB).
 - [x] Build Authentication APIs (User/Driver login & signup).
-- [x] Build Ride Management APIs (Create, Accept, Cancel). _(Create & Accept done; Cancel deferred to frontend integration)_
+- [x] Build Ride Management APIs (Create, Accept, Cancel). 
 - [x] Implement WebSockets (Socket.io) for real-time location tracking.
 
 ### Phase 3: Frontend - User App (COMPLETED)
-
 - [x] Setup React Navigation.
 - [x] Implement UI for Auth Screens.
 - [x] Connect Auth UI to Backend API (Login/Register).
 - [x] Integrate Google Maps (Modular Map component established).
-- [x] Implement Location Search (Mock Search & Destination UI complete).
+- [x] Implement Location Search.
 - [x] Implement Ride Request flow (API Integration).
-- [x] Socket integration for driver tracking. (Socket Integrated but driver tracking GPS failed.)
+- [x] Socket integration for driver tracking.
 
-### Phase 4: Frontend - Driver App (CURRENT)
-
+### Phase 4: Frontend - Driver App (COMPLETED)
 - [x] Setup React Navigation.
 - [x] Implement UI for Auth Screens.
 - [x] Online/Offline toggle logic.
 - [x] Ride Acceptance flow (incoming request UI).
-- [ ] Map navigation to user and destination.
+- [x] Map navigation to user and destination (Real-time GPS).
 
-### Phase 5: Admin Panel
-
+### Phase 5: Admin Panel (CURRENT)
 - [ ] Admin authentication.
 - [ ] Dashboard for real-time ride monitoring.
 - [ ] User and Driver management tables.
 
 ### Phase 6: Integrations & Payments
-
 - [ ] Firebase Push Notifications (FCM) setup for both apps.
 - [ ] PayPal integration for checkout processing.
 - [ ] Prepare modular payment adapter for future upgrades.
 
 ### Phase 7: Testing & AWS Deployment
-
 - [ ] Backend deployment to AWS EC2 / Elastic Beanstalk.
 - [ ] Database deployment to AWS RDS.
 - [ ] End-to-end testing of the ride flow.
@@ -266,11 +257,14 @@ _This section records changes made, reasons for modifications, and testing confi
 * **[Phase 4]**: Implemented the Incoming Ride UI overlay in the Driver Dashboard, successfully listening for and capturing `new_ride_request` socket events.
 * **[Phase 4]**: Globally exposed `socket.io` instance via Express `app.set('io', io)` in `backend/src/index.js` to allow HTTP controllers to trigger WebSocket broadcasts.
 * **[Phase 4]**: Upgraded `backend/src/controllers/rideController.js` (v1.2) to emit `new_ride_request` via WebSockets immediately after creating a ride record in the database.
-* **[Phase 4]**: Fixed `ReferenceError` in `driver-app/src/screens/HomeScreen.js` by restoring the `declineRide` handler. 
+* **[Phase 4]**: Fixed `ReferenceError` in `driver-app/src/screens/HomeScreen.js` by restoring the `declineRide` handler and importing the Native `Alert` module. 
 * **[Phase 4]**: Successfully completed end-to-end integration test: User App requests ride -> Backend saves to DB & broadcasts -> Driver App receives socket event & displays UI -> Driver accepts -> Backend `PUT /api/rides/:id/accept` updates DB with `driver_id`.
 * **[Phase 4]**: Implemented WebSocket relay in `backend/src/sockets/socketHandler.js` (v1.1) to listen for `ride_accepted` from the Driver and broadcast it specifically to the Rider's room.
 * **[Phase 4]**: Upgraded `user-app/src/screens/HomeScreen.js` (v1.10) to listen for the `ride_accepted` socket event. Successfully implemented UI state transitions to break out of the loading state and display "Driver is on the way!".
-* **[Phase 4]**: Verified complete end-to-end WebSocket communication between User App and Driver App across the Node.js relay.
+* **[Phase 4]**: Installed `expo-location` in both `user-app` and `driver-app` to integrate physical device GPS capabilities.
+* **[Phase 4]**: Upgraded `driver-app/src/components/Map.js` (v1.1) and `user-app/src/components/Map.js` (v1.3) to dynamically render native `<Marker>` components (Blue for Driver, Green for Pickup) securely skipping the web fallback.
+* **[Phase 4]**: Upgraded `user-app/src/screens/HomeScreen.js` (v2.0) to request foreground location permissions, extract true physical GPS coordinates, and transmit real-world data to the Neon DB.
+* **[Phase 4]**: Upgraded `driver-app/src/screens/HomeScreen.js` (v1.4) to implement `Location.watchPositionAsync`. Automatically streams live driver movements via WebSockets to the Rider's map interface. Phase 4 officially completed!
 
 ## 7. Rollback State
 

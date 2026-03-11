@@ -1,4 +1,4 @@
-// File: src/screens/HomeScreen.js | Version: v1.2 | Phase: 4
+// File: src/screens/HomeScreen.js | Version: v1.3 | Phase: 4
 // Description: Driver Dashboard with WebSockets and Incoming Ride UI.
 
 import React, { useState, useEffect } from "react";
@@ -10,11 +10,13 @@ import {
   SafeAreaView,
   Platform,
   Dimensions,
+  Alert,
 } from "react-native";
 import Map from "../components/Map";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { API_BASE_URL } from "../config/api";
 import socket from "../utils/socket"; // <-- Import our new socket manager
+import * as Location from "expo-location";
 
 export default function HomeScreen() {
   const [isOnline, setIsOnline] = useState(false);
@@ -22,11 +24,42 @@ export default function HomeScreen() {
 
   // NEW STATE: Holds the incoming ride data when a user requests a cab
   const [incomingRide, setIncomingRide] = useState(null);
+  const [driverLocation, setDriverLocation] = useState(null);
+  const [activeRide, setActiveRide] = useState(null); // Tracks the ride after acceptance
+  const [locationSubscription, setLocationSubscription] = useState(null);
 
   const showAlert = (title, message) => {
     if (Platform.OS === "web") window.alert(`${title}\n\n${message}`);
     else Alert.alert(title, message);
   };
+
+  // --- SAFETY NET: Kill GPS if app is closed ---
+  useEffect(() => {
+    return () => {
+      if (locationSubscription) {
+        locationSubscription.remove();
+      }
+    };
+  }, [locationSubscription]);
+
+  // --- FETCH INITIAL DRIVER LOCATION ---
+  // This ensures the blue pin shows up on the map as soon as the app loads!
+  useEffect(() => {
+    (async () => {
+      let { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== "granted") {
+        console.warn("Location permission denied");
+        return;
+      }
+
+      // Grab the current location just to center the map and show the blue pin
+      let location = await Location.getCurrentPositionAsync({});
+      setDriverLocation({
+        lat: location.coords.latitude,
+        lng: location.coords.longitude,
+      });
+    })();
+  }, []);
 
   // --- SOCKET LISTENER ---
   useEffect(() => {
@@ -88,6 +121,14 @@ export default function HomeScreen() {
         } else {
           socket.disconnect();
           setIncomingRide(null); // Clear any pending rides if they go offline
+
+          if (locationSubscription) {
+            locationSubscription.remove(); // Stops the physical GPS chip from watching
+            setLocationSubscription(null);
+          }
+          setActiveRide(null); // Clears the destination pin
+          setDriverLocation(null); // Clears the driver pin
+
           console.log("🔌 Socket disconnected.");
         }
       } else {
@@ -101,40 +142,70 @@ export default function HomeScreen() {
     }
   };
 
-  // --- HANDLE RIDE ACTION ---
+  // --- HANDLE RIDE ACTION & LIVE TRACKING ---
   const acceptRide = async () => {
-    console.log("Attempting to accept Ride ID:", incomingRide?.id);
     setIsLoading(true);
-
     try {
-      const token = await AsyncStorage.getItem('driverToken');
-      
-      const response = await fetch(`${API_BASE_URL}/rides/${incomingRide.id}/accept`, {
-        method: 'PUT',
-        headers: { 
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}` 
-        }
-      });
-
+      const token = await AsyncStorage.getItem("driverToken");
+      const response = await fetch(
+        `${API_BASE_URL}/rides/${incomingRide.id}/accept`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+        },
+      );
       const data = await response.json();
 
       if (response.ok) {
-        showAlert('Ride Accepted!', 'Routing to pickup location...');
-        
-        socket.emit('ride_accepted', {
+        showAlert("Ride Accepted!", "Starting GPS tracking...");
+        setActiveRide(incomingRide); // Move the ride into "Active" status
+        setIncomingRide(null);
+
+        socket.emit("ride_accepted", {
           rideId: incomingRide.id,
-          driverId: data.ride.driver_id 
+          driverId: data.ride.driver_id,
         });
 
-        setIncomingRide(null); 
+        // 🚨 START LIVE GPS TRACKING 🚨
+        let { status } = await Location.requestForegroundPermissionsAsync();
+        if (status !== "granted") {
+          showAlert(
+            "Permission Denied",
+            "We need your location to route you to the rider!",
+          );
+          setIsLoading(false);
+          return;
+        }
+
+        // Watch the GPS chip and trigger this callback every time the phone moves
+        const sub = await Location.watchPositionAsync(
+          { accuracy: Location.Accuracy.High, distanceInterval: 10 }, // Update every 10 meters
+          (location) => {
+            const { latitude, longitude } = location.coords;
+            console.log("📍 GPS Moved:", latitude, longitude);
+
+            // 1. Update our local map marker
+            setDriverLocation({ lat: latitude, lng: longitude });
+
+            // 2. Stream it to the Rider via WebSockets!
+            socket.emit("update_location", {
+              rideId: incomingRide.id,
+              latitude: latitude,
+              longitude: longitude,
+            });
+          },
+        );
+        setLocationSubscription(sub);
       } else {
-        showAlert('Acceptance Failed', data.message || 'Someone else might have accepted this ride.');
-        setIncomingRide(null); 
+        showAlert("Acceptance Failed", data.message);
+        setIncomingRide(null);
       }
     } catch (error) {
-      console.error('Accept Ride Error:', error);
-      showAlert('Network Error', 'Could not reach the server.');
+      console.error("Accept Ride Error:", error);
+      showAlert("Network Error", "Could not reach the server.");
     } finally {
       setIsLoading(false);
     }
@@ -148,7 +219,17 @@ export default function HomeScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.mapWrapper}>
-        <Map />
+        <Map
+          driverLocation={driverLocation}
+          pickupLocation={
+            activeRide
+              ? {
+                  lat: parseFloat(activeRide.pickup_lat),
+                  lng: parseFloat(activeRide.pickup_lng),
+                }
+              : null
+          }
+        />
       </View>
 
       {/* Top Header */}

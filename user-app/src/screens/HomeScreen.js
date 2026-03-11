@@ -1,5 +1,5 @@
-// File: src/screens/HomeScreen.js | Version: v1.10 | Phase: 4
-// Description: Robust WebSocket integration for live driver tracking and acceptance UI states.
+// File: src/screens/HomeScreen.js | Version: v2.0 | Phase: 4
+// Description: Robust WebSocket integration with REAL Live GPS for the Rider.
 
 import React, { useState, useEffect } from "react";
 import {
@@ -16,16 +16,17 @@ import Map from "../components/Map";
 import LocationSearch from "../components/LocationSearch";
 import { API_BASE_URL } from "../config/api";
 import { socket } from "../utils/socket";
+import * as Location from "expo-location"; // <-- ADDED: Location Library
 
 export default function HomeScreen() {
   const [destination, setDestination] = useState(null);
+  const [currentLocation, setCurrentLocation] = useState(null); // <-- ADDED: Real GPS State
 
   // States for Live Tracking
-  const [rideStatus, setRideStatus] = useState(null); // null, 'SEARCHING', or 'ACCEPTED'
+  const [rideStatus, setRideStatus] = useState(null);
   const [driverLocation, setDriverLocation] = useState(null);
   const [currentRideId, setCurrentRideId] = useState(null);
 
-  // Helper function to handle web vs native alerts
   const showAlert = (title, message) => {
     if (Platform.OS === "web") {
       window.alert(`${title}\n\n${message}`);
@@ -34,35 +35,52 @@ export default function HomeScreen() {
     }
   };
 
-  // Set up socket listeners globally for the screen ONCE
+  // --- FETCH INITIAL RIDER LOCATION ---
   useEffect(() => {
-    socket.on("connect", () => {
-      console.log("✅ Socket Connected! ID:", socket.id);
-    });
+    (async () => {
+      let { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== "granted") {
+        showAlert(
+          "Permission Denied",
+          "We need your location to find nearby drivers.",
+        );
+        return;
+      }
 
-    socket.on("connect_error", (error) => {
-      console.log("❌ Socket Connection Error:", error.message);
-    });
+      // Grab the physical GPS coordinates of the Rider
+      let location = await Location.getCurrentPositionAsync({});
+      setCurrentLocation({
+        lat: location.coords.latitude,
+        lng: location.coords.longitude,
+      });
+    })();
+  }, []);
 
-    // 👇 NEW: Listen for the Driver Acceptance event
+  // --- SOCKET LISTENERS ---
+  useEffect(() => {
+    socket.on("connect", () =>
+      console.log("✅ Socket Connected! ID:", socket.id),
+    );
+    socket.on("connect_error", (error) =>
+      console.log("❌ Socket Error:", error.message),
+    );
+
     socket.on("ride_accepted", (data) => {
       console.log("🎉 Driver Accepted! Data:", data);
       setRideStatus("ACCEPTED");
       showAlert("Driver Found!", "Your driver is en route to your location.");
     });
 
-    // Listen for the driver broadcasting their location
-    socket.on("location_update", (locationData) => {
-      console.log("📍 Driver moved!", locationData);
-      setDriverLocation(locationData);
+    socket.on("driver_location_updated", (data) => {
+      console.log("📍 Driver moved!", data);
+      setDriverLocation({ lat: data.latitude, lng: data.longitude });
     });
 
-    // Cleanup ONLY when the user physically leaves the Home screen
     return () => {
       socket.off("connect");
       socket.off("connect_error");
-      socket.off("ride_accepted"); // Clean up new listener
-      socket.off("location_update");
+      socket.off("ride_accepted");
+      socket.off("driver_location_updated");
       socket.disconnect();
     };
   }, []);
@@ -70,16 +88,23 @@ export default function HomeScreen() {
   const handleRequestRide = async () => {
     if (!destination) return;
 
+    // Ensure we actually have the GPS lock before requesting!
+    if (!currentLocation) {
+      showAlert(
+        "Locating...",
+        "Still fetching your GPS signal. Please wait a second.",
+      );
+      return;
+    }
+
     try {
       const token = await AsyncStorage.getItem("userToken");
-
       if (!token) {
         showAlert("Authentication Error", "Please log in to request a ride.");
         return;
       }
 
-      const mockPickup = { lat: 37.7749, lng: -122.4194 };
-
+      // 👇 WE NOW SEND THE REAL GPS COORDINATES TO THE DATABASE! 👇
       const response = await fetch(`${API_BASE_URL}/rides/request`, {
         method: "POST",
         headers: {
@@ -87,8 +112,8 @@ export default function HomeScreen() {
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          pickup_lat: mockPickup.lat,
-          pickup_lng: mockPickup.lng,
+          pickup_lat: currentLocation.lat,
+          pickup_lng: currentLocation.lng,
           drop_lat: destination.lat,
           drop_lng: destination.lng,
         }),
@@ -104,7 +129,6 @@ export default function HomeScreen() {
         setCurrentRideId(stringRoomId);
 
         socket.connect();
-        console.log(`📡 Requesting to join room: ${stringRoomId}`);
         socket.emit("join_ride", stringRoomId);
       } else {
         showAlert(
@@ -125,7 +149,8 @@ export default function HomeScreen() {
       )}
 
       <View style={styles.mapWrapper}>
-        <Map />
+        {/* Pass the real GPS location as the pickup pin! */}
+        <Map driverLocation={driverLocation} pickupLocation={currentLocation} />
       </View>
 
       {/* 1. Request Panel */}
@@ -145,13 +170,11 @@ export default function HomeScreen() {
       {rideStatus && (
         <View style={styles.bottomPanel}>
           <Text style={styles.rideStatusTitle}>
-            {/* Using your existing conditional UI logic! */}
             {rideStatus === "SEARCHING"
               ? "Finding your driver..."
               : "Driver is on the way!"}
           </Text>
 
-          {/* New Driver Details Block (Shows when accepted) */}
           {rideStatus === "ACCEPTED" && (
             <View style={styles.driverInfoCard}>
               <Text style={{ fontWeight: "bold" }}>Your Driver</Text>

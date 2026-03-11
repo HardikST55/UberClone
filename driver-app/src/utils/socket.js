@@ -5,7 +5,7 @@ import { io } from 'socket.io-client';
 import { Platform } from 'react-native';
 
 // UPDATE THIS to match the IP address you used in api.js!
-const LOCAL_IP = '172.20.10.14'; 
+const LOCAL_IP = '192.168.29.31'; 
 const PORT = '5000';
 
 const HOST = Platform.OS === 'web' ? 'localhost' : LOCAL_IP;
