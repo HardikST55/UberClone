@@ -87,7 +87,7 @@ UberClone/
 │       │   ├── rideRoutes.js         # Ride endpoints (v1.1)
 │       │   └── driverRoutes.js       # Driver endpoints (v1.0)
 │       ├── sockets/
-│       │   └── socketHandler.js      # WebSocket logic (v1.0)
+│       │   └── socketHandler.js      # WebSocket logic (v1.1)
 │       └── index.js                  # Server entry point (v1.4 - serves static files)
 ├── driver-app/                       # React Native App (Expo) for Drivers
 │   ├── App.js                        # Main app component with Navigation (v1.1)
@@ -117,7 +117,7 @@ UberClone/
 │       ├── screens/
 │       │   ├── LoginScreen.js        # UI & API Integration (v1.3 - Driver RBAC Block)
 │       │   ├── RegisterScreen.js     # UI & API Integration (v1.5 - Strict Regex Validation)
-│       │   └── HomeScreen.js         # Map Screen with Request UI & Sockets (v1.9)
+│       │   └── HomeScreen.js         # Map Screen with Request UI & Sockets (v1.10)
 │       └── utils/
 │           └── socket.js             # Centralized WebSocket manager (v1.0)
 ├── .gitattributes
@@ -268,6 +268,9 @@ _This section records changes made, reasons for modifications, and testing confi
 * **[Phase 4]**: Upgraded `backend/src/controllers/rideController.js` (v1.2) to emit `new_ride_request` via WebSockets immediately after creating a ride record in the database.
 * **[Phase 4]**: Fixed `ReferenceError` in `driver-app/src/screens/HomeScreen.js` by restoring the `declineRide` handler. 
 * **[Phase 4]**: Successfully completed end-to-end integration test: User App requests ride -> Backend saves to DB & broadcasts -> Driver App receives socket event & displays UI -> Driver accepts -> Backend `PUT /api/rides/:id/accept` updates DB with `driver_id`.
+* **[Phase 4]**: Implemented WebSocket relay in `backend/src/sockets/socketHandler.js` (v1.1) to listen for `ride_accepted` from the Driver and broadcast it specifically to the Rider's room.
+* **[Phase 4]**: Upgraded `user-app/src/screens/HomeScreen.js` (v1.10) to listen for the `ride_accepted` socket event. Successfully implemented UI state transitions to break out of the loading state and display "Driver is on the way!".
+* **[Phase 4]**: Verified complete end-to-end WebSocket communication between User App and Driver App across the Node.js relay.
 
 ## 7. Rollback State
 

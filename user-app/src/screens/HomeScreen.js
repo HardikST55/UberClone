@@ -1,5 +1,5 @@
-// File: src/screens/HomeScreen.js | Version: v1.9 | Phase: 3
-// Description: Robust WebSocket integration for live driver tracking and UI states.
+// File: src/screens/HomeScreen.js | Version: v1.10 | Phase: 4
+// Description: Robust WebSocket integration for live driver tracking and acceptance UI states.
 
 import React, { useState, useEffect } from "react";
 import {
@@ -20,10 +20,19 @@ import { socket } from "../utils/socket";
 export default function HomeScreen() {
   const [destination, setDestination] = useState(null);
 
-  // New States for Live Tracking
+  // States for Live Tracking
   const [rideStatus, setRideStatus] = useState(null); // null, 'SEARCHING', or 'ACCEPTED'
   const [driverLocation, setDriverLocation] = useState(null);
   const [currentRideId, setCurrentRideId] = useState(null);
+
+  // Helper function to handle web vs native alerts
+  const showAlert = (title, message) => {
+    if (Platform.OS === "web") {
+      window.alert(`${title}\n\n${message}`);
+    } else {
+      Alert.alert(title, message);
+    }
+  };
 
   // Set up socket listeners globally for the screen ONCE
   useEffect(() => {
@@ -35,11 +44,16 @@ export default function HomeScreen() {
       console.log("❌ Socket Connection Error:", error.message);
     });
 
+    // 👇 NEW: Listen for the Driver Acceptance event
+    socket.on("ride_accepted", (data) => {
+      console.log("🎉 Driver Accepted! Data:", data);
+      setRideStatus("ACCEPTED");
+      showAlert("Driver Found!", "Your driver is en route to your location.");
+    });
+
     // Listen for the driver broadcasting their location
     socket.on("location_update", (locationData) => {
       console.log("📍 Driver moved!", locationData);
-      setRideStatus("ACCEPTED");
-      v;
       setDriverLocation(locationData);
     });
 
@@ -47,25 +61,16 @@ export default function HomeScreen() {
     return () => {
       socket.off("connect");
       socket.off("connect_error");
+      socket.off("ride_accepted"); // Clean up new listener
       socket.off("location_update");
       socket.disconnect();
     };
   }, []);
 
-  // Helper function to handle web vs native alerts
-  const showAlert = (title, message) => {
-    if (Platform.OS === "web") {
-      window.alert(`${title}\n\n${message}`);
-    } else {
-      Alert.alert(title, message);
-    }
-  };
-
   const handleRequestRide = async () => {
     if (!destination) return;
 
     try {
-      // 1. Retrieve the secure JWT token
       const token = await AsyncStorage.getItem("userToken");
 
       if (!token) {
@@ -73,15 +78,13 @@ export default function HomeScreen() {
         return;
       }
 
-      // 2. Mock pickup coordinates (We will replace this with real device GPS in a later phase)
       const mockPickup = { lat: 37.7749, lng: -122.4194 };
 
-      // 3. Send the request to the backend
       const response = await fetch(`${API_BASE_URL}/rides/request`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`, // Secure the route!
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           pickup_lat: mockPickup.lat,
@@ -93,17 +96,13 @@ export default function HomeScreen() {
 
       const data = await response.json();
 
-      // 4. Handle the server's response
       if (response.ok) {
-        // 1. Update the UI States!
         setDestination(null);
         setRideStatus("SEARCHING");
 
-        // 2. Prepare the socket room
         const stringRoomId = String(data.ride.id);
         setCurrentRideId(stringRoomId);
 
-        // 3. Connect to WebSockets
         socket.connect();
         console.log(`📡 Requesting to join room: ${stringRoomId}`);
         socket.emit("join_ride", stringRoomId);
@@ -121,7 +120,6 @@ export default function HomeScreen() {
 
   return (
     <View style={styles.container}>
-      {/* Conditionally hide the search bar if we are currently in a ride */}
       {!rideStatus && (
         <LocationSearch onLocationSelect={(loc) => setDestination(loc)} />
       )}
@@ -130,9 +128,7 @@ export default function HomeScreen() {
         <Map />
       </View>
 
-      {/* --- UI OVERLAYS --- */}
-
-      {/* 1. Request Panel (Shows when a destination is picked but no ride is active) */}
+      {/* 1. Request Panel */}
       {destination && !rideStatus && (
         <View style={styles.bottomPanel}>
           <Text style={styles.destinationTitle}>To: {destination.name}</Text>
@@ -145,14 +141,23 @@ export default function HomeScreen() {
         </View>
       )}
 
-      {/* 2. Active Ride Panel (Shows the "Finding Driver" and Live Coordinates) */}
+      {/* 2. Active Ride Panel */}
       {rideStatus && (
         <View style={styles.bottomPanel}>
           <Text style={styles.rideStatusTitle}>
+            {/* Using your existing conditional UI logic! */}
             {rideStatus === "SEARCHING"
               ? "Finding your driver..."
               : "Driver is on the way!"}
           </Text>
+
+          {/* New Driver Details Block (Shows when accepted) */}
+          {rideStatus === "ACCEPTED" && (
+            <View style={styles.driverInfoCard}>
+              <Text style={{ fontWeight: "bold" }}>Your Driver</Text>
+              <Text>License: TBD</Text>
+            </View>
+          )}
 
           {driverLocation && (
             <Text style={styles.driverCoords}>
@@ -206,6 +211,13 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     textAlign: "center",
     marginBottom: 10,
+  },
+  driverInfoCard: {
+    backgroundColor: "#f8f9fa",
+    padding: 10,
+    borderRadius: 8,
+    marginBottom: 10,
+    alignItems: "center",
   },
   driverCoords: { fontSize: 14, color: "#0066cc", textAlign: "center" },
 });
