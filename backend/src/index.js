@@ -15,6 +15,7 @@ require('dotenv').config({ path: path.join(__dirname, '../.env') });
 const authRoutes = require('./routes/authRoutes');
 const rideRoutes = require('./routes/rideRoutes');
 const driverRoutes = require('./routes/driverRoutes');
+const adminRoutes = require('./routes/adminRoutes');
 
 // Import Socket Handler
 const socketHandler = require('./sockets/socketHandler');
@@ -41,6 +42,7 @@ app.use(express.json()); // Parses incoming JSON requests
 app.use('/api/auth', authRoutes);
 app.use('/api/rides', rideRoutes);
 app.use('/api/drivers', driverRoutes);
+app.use('/api/admin', adminRoutes);
 
 // Health Check
 app.get('/api/health', (req, res) => {

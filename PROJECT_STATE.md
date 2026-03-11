@@ -78,12 +78,14 @@ UberClone/
 │       ├── config/
 │       │   └── prisma.js             # Prisma client (v1.1)
 │       ├── controllers/
+│       │   ├── adminController.js    # Secure Admin data fetching & BigInt serialization (v1.0)
 │       │   ├── authController.js     # Auth logic (v1.3 - Precise login errors)
 │       │   ├── rideController.js     # Ride logic (v1.2 - Socket Broadcasts)
 │       │   └── driverController.js   # Driver status & Prisma upserts (v1.1)
 │       ├── middleware/
 │       │   └── authMiddleware.js     # JWT verification (v1.0)
 │       ├── routes/
+│       │   ├── adminRoutes.js        # Protected Admin endpoints (v1.0)
 │       │   ├── authRoutes.js         # Auth endpoints (v1.1)
 │       │   ├── rideRoutes.js         # Ride endpoints (v1.1)
 │       │   └── driverRoutes.js       # Driver endpoints (v1.0)
@@ -271,6 +273,10 @@ _This section records changes made, reasons for modifications, and testing confi
 * **[Phase 5]**: Initialized `react-router-dom` and `lucide-react` for the Vite-based Admin Panel web application.
 * **[Phase 5]**: Developed `admin-panel/src/pages/Login.jsx` (v1.0) with strict Role-Based Access Control. Validated that `RIDER` and `DRIVER` tokens are explicitly rejected, requiring an `ADMIN` role to proceed.
 * **[Phase 5]**: Implemented `admin-panel/src/App.jsx` (v1.1) with protected routing, successfully guarding the Dashboard component from unauthenticated access.
+* **[Phase 5]**: Developed `backend/src/controllers/adminController.js` (v1.0) with strict `ADMIN` role validation and dynamic Prisma queries for users, drivers, rides, and revenue. Implemented a custom JSON serializer to safely handle Prisma `BigInt` outputs.
+* **[Phase 5]**: Created `backend/src/routes/adminRoutes.js` (v1.0) to expose protected GET endpoints (`/stats`, `/users`, `/drivers`, `/rides`), successfully routed through the existing JWT `authMiddleware`.
+* **[Phase 5]**: Mounted `/api/admin` routes in `backend/src/index.js`.
+* **[Phase 5]**: Successfully verified end-to-end admin data retrieval via Thunder Client, confirming `200 OK` JSON responses with live Neon database metrics.
 
 ## 7. Rollback State
 
