@@ -25,20 +25,22 @@ A ride-hailing platform consisting of a User App, Driver App, Backend API, and A
 - **Real-time:** socket.io (v4.x)
 - **Database Driver:** pg (PostgreSQL client)
 - **Middleware:** cors (Cross-Origin Resource Sharing), express.json() (Built-in parser)
+- **Push Notifications:** firebase-admin, expo-server-sdk
 - **Dev Tools:** nodemon (v3.1.14)
 
 # Mobile Frontend — User App (/user-app)
 
-- **Framework:** React Native (v0.73.x LTS) via Expo SDK
-- **Navigation:** @react-navigation/native, @react-navigation/native-stack, react-native-screens, react-native-safe-area-context
+- **Framework:** React Native (v0.73.x LTS) via Expo SDK (~55.0.5)
+- **Navigation:** @react-navigation/native, @react-navigation/native-stack, react-native-screens (~4.23.0), react-native-safe-area-context (~5.6.2)
 - **Storage:** @react-native-async-storage/async-storage
 - **Maps & GPS:** react-native-maps (v1.10.x+), expo-location
 - **Web Support:** react-native-web, react-dom, @expo/webpack-config
 
 # Mobile Frontend — Driver App (/driver-app)
 
-- **Framework:** React Native (v0.73.x LTS) via Expo SDK
+- **Framework:** React Native (v0.73.x LTS) via Expo SDK (~55.0.5)
 - **Maps & GPS:** react-native-maps, expo-location
+- **Push Notifications:** expo-notifications, expo-device, expo-constants
 - **Web Support:** react-native-web, react-dom
 
 # Web Frontend — Admin Panel (/admin-panel)
@@ -52,7 +54,7 @@ A ride-hailing platform consisting of a User App, Driver App, Backend API, and A
 # External Integrations (Modular MVP)
 
 - **Maps:** Google Maps API (Routing, Places, Geocoding) — Web fallback: OpenStreetMap
-- **Firebase:** Push Notifications, Phone Auth — Planned
+- **Firebase/Expo:** Push Notifications (Expo Push API routing to APNs/FCM) — Integrated
 - **Payments:** PayPal API — Planned (Modular for future Stripe/Razorpay)
 
 ## 3. Directory Structure
@@ -78,7 +80,7 @@ UberClone/
 │   ├── package.json
 │   ├── prisma.config.ts              # Prisma configuration
 │   ├── prisma/
-│   │   ├── schema.prisma             # Database schema definition
+│   │   ├── schema.prisma             # Database schema definition (Updated with fcm_token)
 │   │   └── migrations/               # SQL migration history
 │   ├── public/
 │   │   └── index.html                # Mock Driver Simulator for socket testing
@@ -89,14 +91,14 @@ UberClone/
 │       │   └── prisma.js             # Prisma client (v1.1)
 │       ├── controllers/
 │       │   ├── adminController.js    # Secure Admin data fetching & BigInt serialization (v1.0)
-│       │   ├── authController.js     # Auth logic (v1.3 - Precise login errors)
-│       │   ├── rideController.js     # Ride logic (v1.2 - Socket Broadcasts)
+│       │   ├── authController.js     # Auth logic & FCM Token saving (v1.5)
+│       │   ├── rideController.js     # Ride logic & Expo Push broadcasting (v1.3)
 │       │   └── driverController.js   # Driver status & Prisma upserts (v1.1)
 │       ├── middleware/
 │       │   └── authMiddleware.js     # JWT verification (v1.0)
 │       ├── routes/
 │       │   ├── adminRoutes.js        # Protected Admin endpoints (v1.0)
-│       │   ├── authRoutes.js         # Auth endpoints (v1.1)
+│       │   ├── authRoutes.js         # Auth endpoints including /fcm-token (v1.2)
 │       │   ├── rideRoutes.js         # Ride endpoints (v1.1)
 │       │   └── driverRoutes.js       # Driver endpoints (v1.0)
 │       ├── sockets/
@@ -115,7 +117,8 @@ UberClone/
 │       │   ├── RegisterScreen.js     # Strict Validation & Forced DRIVER Role (v1.1)
 │       │   └── HomeScreen.js         # Driver Dashboard & Live GPS Tracking (v1.4)
 │       └── utils/
-│           └── socket.js             # Centralized WebSocket manager (v1.0)
+│           ├── socket.js             # Centralized WebSocket manager (v1.0)
+│           └── notifications.js      # Expo Push Token generator (v1.1)
 ├── user-app/                         # React Native App (Expo) for Riders
 │   ├──App.js                         # Main app component with Navigation (v1.0)
 │   ├── package.json
@@ -191,7 +194,7 @@ Every function must have a brief explanatory comment above it for easy navigatio
 - [x] User and Driver management tables.
 
 ### Phase 6: Integrations & Payments (CURRENT)
-- [ ] Firebase Push Notifications (FCM) setup for both apps.
+- [ ] Firebase Push Notifications (FCM) setup for both apps. *(In Progress - Backend & Driver App Infra Complete)*
 - [ ] PayPal integration for checkout processing.
 - [ ] Prepare modular payment adapter for future upgrades.
 
@@ -294,6 +297,14 @@ _This section records changes made, reasons for modifications, and testing confi
 * **[Phase 6]**: Manually patched Neon DB schema via SQL Editor to add `fcm_token` to the `User` table, bypassing Prisma ownership permission blocks.
 * **[Phase 6]**: Developed `updateFcmToken` in `authController.js` and registered the `PUT /api/auth/fcm-token` route to allow mobile devices to register push tokens.
 * **[Phase 6]**: Installed `expo-notifications` and `expo-device` in the `driver-app` to prepare for frontend token generation.
+* **[Phase 6]**: Resolved Prisma schema mapping issues for `fcm_token` and JWT undefined ID payload by updating `authController.js` (v1.5) to safely extract the user ID and store the Expo Push Token.
+- **[Phase 6]**: Executed `npx expo install --fix` across both `user-app` and `driver-app` to strictly align package versions (`expo@~55.0.5`, `react-native-safe-area-context@~5.6.2`, `react-native-screens@~4.23.0`), preventing dependency mismatches.
+- **[Phase 6]**: Updated `authRoutes.js` (v1.2) to include the `PUT /api/auth/fcm-token` endpoint.
+- **[Phase 6]**: Developed `updateFcmToken` in `authController.js` (v1.5). Resolved Prisma mapping errors and JWT payload discrepancies (`req.user.userId` vs `req.user.id`) by implementing fallback ID extraction logic.
+- **[Phase 6]**: Installed `expo-server-sdk` in the backend. 
+* **[Phase 6]**: Upgraded `rideController.js` (v1.3) to integrate the Expo Push API. Successfully broadcasted localized notifications (`title`, `body`, `data`) alongside WebSockets when a rider requests a cab.
+- **[Phase 6]**: Upgraded `driver-app/src/screens/HomeScreen.js` (v1.4) to replace the deprecated `SafeAreaView` from `react-native` with the modern `react-native-safe-area-context` equivalent.
+* **[Phase 6]**: Successfully achieved end-to-end push notification delivery on a physical iOS device natively breaking through the background app state.
 
 ## 7. Rollback State
 
@@ -313,6 +324,7 @@ _Designed for modularity. Future tables (Wallets, Promos, Ratings, Cities) will 
 | phone | VARCHAR(20) UNIQUE | |
 | password_hash | VARCHAR(255) | |
 | role | ENUM | 'rider', 'driver', 'admin' |
+| fcm_token | TEXT | Expo Push Token for notifications |
 | is_active, is_verified | BOOLEAN | |
 | created_at, updated_at | TIMESTAMP | |
 

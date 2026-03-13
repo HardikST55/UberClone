@@ -120,11 +120,20 @@ exports.login = async (req, res) => {
 exports.updateFcmToken = async (req, res) => {
   try {
     const { fcm_token } = req.body;
-    const userId = BigInt(req.user.id);
+
+    // 🚨 THE FIX: Look for 'id' OR 'userId' depending on how the JWT was signed
+    const decodedId = req.user.id || req.user.userId;
+
+    if (!decodedId) {
+      console.error("Token Payload:", req.user); // Logs what is actually inside the token
+      return res.status(401).json({ message: 'User ID missing from token' });
+    }
+
+    const userId = BigInt(decodedId);
 
     await prisma.user.update({
       where: { id: userId },
-      data: { fcm_token }
+      data: { fcm_token: fcm_token }
     });
 
     res.status(200).json({ message: 'Push token updated successfully' });

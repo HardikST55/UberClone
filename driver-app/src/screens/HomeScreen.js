@@ -1,4 +1,4 @@
-0// File: src/screens/HomeScreen.js | Version: v1.3 | Phase: 4
+0; // File: src/screens/HomeScreen.js | Version: v1.3 | Phase: 4
 // Description: Driver Dashboard with WebSockets and Incoming Ride UI.
 
 import React, { useState, useEffect } from "react";
@@ -7,12 +7,13 @@ import {
   StyleSheet,
   TouchableOpacity,
   Text,
-  SafeAreaView,
   Platform,
   Dimensions,
   Alert,
 } from "react-native";
 import Map from "../components/Map";
+import { registerForPushNotificationsAsync } from "../utils/notifications";
+import { SafeAreaView } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { API_BASE_URL } from "../config/api";
 import socket from "../utils/socket"; // <-- Import our new socket manager
@@ -32,6 +33,39 @@ export default function HomeScreen() {
     if (Platform.OS === "web") window.alert(`${title}\n\n${message}`);
     else Alert.alert(title, message);
   };
+
+  // --- PUSH NOTIFICATION USING FIREBASE ---
+  useEffect(() => {
+    const setupNotifications = async () => {
+      const token = await registerForPushNotificationsAsync();
+
+      if (token) {
+        try {
+          const userToken = await AsyncStorage.getItem("driverToken");
+          const response = await fetch(`${API_BASE_URL}/auth/fcm-token`, {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${userToken}`,
+            },
+            body: JSON.stringify({ fcm_token: token }),
+          });
+
+          // 👇 ACTUALLY CHECK IF THE SERVER ACCEPTED IT
+          if (!response.ok) {
+            const errorData = await response.json();
+            console.error("❌ Backend rejected the token:", errorData);
+          } else {
+            console.log("✅ Push token successfully saved to Neon DB!");
+          }
+        } catch (err) {
+          console.error("❌ Failed to reach backend:", err);
+        }
+      }
+    };
+
+    setupNotifications();
+  }, []);
 
   // --- SAFETY NET: Kill GPS if app is closed ---
   useEffect(() => {

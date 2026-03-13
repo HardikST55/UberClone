@@ -15,7 +15,76 @@ datasource db {
   provider = "postgresql"
 }
 
-// --- ENUMS ---
+model User {
+  id              BigInt   @id @default(autoincrement())
+  uuid            String   @unique @default(uuid())
+  first_name      String   @db.VarChar(100)
+  middle_name     String?  @db.VarChar(100)
+  last_name       String   @db.VarChar(100)
+  email           String   @unique @db.VarChar(150)
+  phone           String   @unique @db.VarChar(20)
+  password_hash   String   @db.VarChar(255)
+  role            Role     @default(RIDER)
+  is_active       Boolean  @default(true)
+  is_verified     Boolean  @default(false)
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+  expo_push_token String?  @db.VarChar(255)
+  fcm_token       String?
+  driverProfile   Driver?
+  ridesAsRider    Ride[]   @relation("RiderRides")
+}
+
+model Driver {
+  id                BigInt         @id @default(autoincrement())
+  user_id           BigInt         @unique
+  license_number    String         @db.VarChar(50)
+  is_online         Boolean        @default(false)
+  current_latitude  Decimal?       @db.Decimal(10, 8)
+  current_longitude Decimal?       @db.Decimal(11, 8)
+  approval_status   ApprovalStatus @default(PENDING)
+  user              User           @relation(fields: [user_id], references: [id])
+  ridesAsDriver     Ride[]         @relation("DriverRides")
+  vehicles          Vehicle[]
+}
+
+model Vehicle {
+  id           BigInt   @id @default(autoincrement())
+  driver_id    BigInt
+  make         String   @db.VarChar(100)
+  model        String   @db.VarChar(100)
+  color        String   @db.VarChar(50)
+  plate_number String   @unique @db.VarChar(20)
+  created_at   DateTime @default(now())
+  driver       Driver   @relation(fields: [driver_id], references: [id])
+}
+
+model Ride {
+  id           BigInt     @id @default(autoincrement())
+  rider_id     BigInt
+  driver_id    BigInt?
+  pickup_lat   Decimal    @db.Decimal(10, 8)
+  pickup_lng   Decimal    @db.Decimal(11, 8)
+  drop_lat     Decimal    @db.Decimal(10, 8)
+  drop_lng     Decimal    @db.Decimal(11, 8)
+  status       RideStatus @default(REQUESTED)
+  fare_amount  Decimal    @db.Decimal(10, 2)
+  requested_at DateTime   @default(now())
+  completed_at DateTime?
+  payment      Payment?
+  driver       Driver?    @relation("DriverRides", fields: [driver_id], references: [id])
+  rider        User       @relation("RiderRides", fields: [rider_id], references: [id])
+}
+
+model Payment {
+  id             BigInt        @id @default(autoincrement())
+  ride_id        BigInt        @unique
+  amount         Decimal       @db.Decimal(10, 2)
+  payment_method PaymentMethod
+  payment_status PaymentStatus @default(PENDING)
+  ride           Ride          @relation(fields: [ride_id], references: [id])
+}
+
 enum Role {
   RIDER
   DRIVER
@@ -45,80 +114,4 @@ enum PaymentStatus {
   PENDING
   COMPLETED
   FAILED
-}
-
-// --- MODELS ---
-model User {
-  id            BigInt   @id @default(autoincrement())
-  uuid          String   @unique @default(uuid())
-  first_name    String   @db.VarChar(100)
-  middle_name   String?  @db.VarChar(100)
-  last_name     String   @db.VarChar(100)
-  email         String   @unique @db.VarChar(150)
-  phone         String   @unique @db.VarChar(20)
-  password_hash String   @db.VarChar(255)
-  role          Role     @default(RIDER)
-  fcm_token     String?  @db.Text
-  is_active     Boolean  @default(true)
-  is_verified   Boolean  @default(false)
-  created_at    DateTime @default(now())
-  updated_at    DateTime @updatedAt
-
-  // Relations
-  driverProfile Driver?
-  ridesAsRider  Ride[]  @relation("RiderRides")
-}
-
-model Driver {
-  id                BigInt         @id @default(autoincrement())
-  user_id           BigInt         @unique
-  user              User           @relation(fields: [user_id], references: [id])
-  license_number    String         @db.VarChar(50)
-  is_online         Boolean        @default(false)
-  current_latitude  Decimal?       @db.Decimal(10, 8)
-  current_longitude Decimal?       @db.Decimal(11, 8)
-  approval_status   ApprovalStatus @default(PENDING)
-
-  // Relations
-  vehicles      Vehicle[]
-  ridesAsDriver Ride[]    @relation("DriverRides")
-}
-
-model Vehicle {
-  id           BigInt   @id @default(autoincrement())
-  driver_id    BigInt
-  driver       Driver   @relation(fields: [driver_id], references: [id])
-  make         String   @db.VarChar(100)
-  model        String   @db.VarChar(100)
-  color        String   @db.VarChar(50)
-  plate_number String   @unique @db.VarChar(20)
-  created_at   DateTime @default(now())
-}
-
-model Ride {
-  id           BigInt     @id @default(autoincrement())
-  rider_id     BigInt
-  rider        User       @relation("RiderRides", fields: [rider_id], references: [id])
-  driver_id    BigInt? // Nullable because a ride is requested before a driver accepts
-  driver       Driver?    @relation("DriverRides", fields: [driver_id], references: [id])
-  pickup_lat   Decimal    @db.Decimal(10, 8)
-  pickup_lng   Decimal    @db.Decimal(11, 8)
-  drop_lat     Decimal    @db.Decimal(10, 8)
-  drop_lng     Decimal    @db.Decimal(11, 8)
-  status       RideStatus @default(REQUESTED)
-  fare_amount  Decimal    @db.Decimal(10, 2)
-  requested_at DateTime   @default(now())
-  completed_at DateTime?
-
-  // Relations
-  payment Payment?
-}
-
-model Payment {
-  id             BigInt        @id @default(autoincrement())
-  ride_id        BigInt        @unique
-  ride           Ride          @relation(fields: [ride_id], references: [id])
-  amount         Decimal       @db.Decimal(10, 2)
-  payment_method PaymentMethod
-  payment_status PaymentStatus @default(PENDING)
 }
