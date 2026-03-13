@@ -11,4 +11,6 @@ router.post('/register', register);
 // Route: /api/auth/login
 router.post('/login', login);
 
+router.put('/fcm-token', verifyToken, authController.updateFcmToken);
+
 module.exports = router;

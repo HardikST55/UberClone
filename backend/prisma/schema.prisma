@@ -50,7 +50,7 @@ enum PaymentStatus {
 // --- MODELS ---
 model User {
   id            BigInt   @id @default(autoincrement())
-  uuid          String   @default(uuid()) @unique
+  uuid          String   @unique @default(uuid())
   first_name    String   @db.VarChar(100)
   middle_name   String?  @db.VarChar(100)
   last_name     String   @db.VarChar(100)
@@ -58,6 +58,7 @@ model User {
   phone         String   @unique @db.VarChar(20)
   password_hash String   @db.VarChar(255)
   role          Role     @default(RIDER)
+  fcm_token     String?  @db.Text
   is_active     Boolean  @default(true)
   is_verified   Boolean  @default(false)
   created_at    DateTime @default(now())
@@ -98,7 +99,7 @@ model Ride {
   id           BigInt     @id @default(autoincrement())
   rider_id     BigInt
   rider        User       @relation("RiderRides", fields: [rider_id], references: [id])
-  driver_id    BigInt?    // Nullable because a ride is requested before a driver accepts
+  driver_id    BigInt? // Nullable because a ride is requested before a driver accepts
   driver       Driver?    @relation("DriverRides", fields: [driver_id], references: [id])
   pickup_lat   Decimal    @db.Decimal(10, 8)
   pickup_lng   Decimal    @db.Decimal(11, 8)

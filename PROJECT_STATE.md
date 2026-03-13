@@ -1,6 +1,6 @@
 # Uber Clone Project State
 
-**Last Updated:** Phase 5 Completed - Admin Command Center & Analytics Complete
+**Last Updated:** Phase 6 - Firebase Push Notifications (FCM)
 **Current Phase:** Phase 6 - Integrations & Payments
 
 ## 1. Project Overview
@@ -84,6 +84,8 @@ UberClone/
 │   │   └── index.html                # Mock Driver Simulator for socket testing
 │   └── src/
 │       ├── config/
+│       │   ├── firebase.js           # Firebase Admin SDK initialization (v1.0)
+│       │   ├── firebase-service-account.json # Private Key (GIT IGNORED)
 │       │   └── prisma.js             # Prisma client (v1.1)
 │       ├── controllers/
 │       │   ├── adminController.js    # Secure Admin data fetching & BigInt serialization (v1.0)
@@ -288,6 +290,10 @@ _This section records changes made, reasons for modifications, and testing confi
 * **[Phase 5]**: Built `admin-panel/src/config/api.js` (v1.1) utilizing `window.location` logic to dynamically toggle API requests between `localhost` and the physical LAN IP based on the accessing device. Confirmed cross-device capability via Vite's `--host` flag.
 * **[Phase 5]**: Migrated Admin Panel styling architecture to `tailwindcss@3`, generating `tailwind.config.js` and `postcss.config.js`. Replaced inline styles and Vite default CSS.
 * **[Phase 5]**: Developed `Dashboard.jsx` (v1.6) utilizing Tailwind CSS. Implemented a highly polished, responsive "glassmorphism" UI with a mobile-collapsing sidebar, icon-integrated stat cards, and dynamic status-colored data tables. Phase 5 officially complete!
+* **[Phase 6]**: Initialized Firebase Cloud Messaging (FCM) infrastructure. Created `backend/src/config/firebase.js` (v1.0) using the Firebase Admin SDK.
+* **[Phase 6]**: Manually patched Neon DB schema via SQL Editor to add `fcm_token` to the `User` table, bypassing Prisma ownership permission blocks.
+* **[Phase 6]**: Developed `updateFcmToken` in `authController.js` and registered the `PUT /api/auth/fcm-token` route to allow mobile devices to register push tokens.
+* **[Phase 6]**: Installed `expo-notifications` and `expo-device` in the `driver-app` to prepare for frontend token generation.
 
 ## 7. Rollback State
 

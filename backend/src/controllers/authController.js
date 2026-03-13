@@ -1,4 +1,4 @@
-// File: src/controllers/authController.js | Version: v1.3 | Phase: 3
+// File: src/controllers/authController.js | Version: v1.4 | Phase: 6
 // Description: Handles user registration and login logic.
 
 const prisma = require("../config/prisma");
@@ -113,5 +113,23 @@ exports.login = async (req, res) => {
   } catch (error) {
     console.error("Login Error:", error);
     res.status(500).json({ message: "Server error during login." });
+  }
+};
+
+// @desc    Update user's FCM push token
+exports.updateFcmToken = async (req, res) => {
+  try {
+    const { fcm_token } = req.body;
+    const userId = BigInt(req.user.id);
+
+    await prisma.user.update({
+      where: { id: userId },
+      data: { fcm_token }
+    });
+
+    res.status(200).json({ message: 'Push token updated successfully' });
+  } catch (error) {
+    console.error("FCM Token Update Error:", error);
+    res.status(500).json({ message: 'Error updating push token' });
   }
 };

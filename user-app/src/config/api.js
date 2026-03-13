@@ -1,8 +1,13 @@
-// File: src/config/api.js | Version: v1.0 | Phase: 3
-// Description: Centralized API configuration for the frontend.
-// IMPORTANT: Update LOCAL_IP if your computer's Wi-Fi IP address changes.
+// File: src/config/api.js | Version: v1.1 | Phase: 4
+// Description: Smart API configuration handling both Web and Mobile environments.
 
-const LOCAL_IP = '192.168.29.31'; // Your current computer IP
+import { Platform } from 'react-native';
+
+// UPDATE THIS to your computer's current Wi-Fi/Hotspot IPv4 address!
+const LOCAL_IP = '192.168.29.31'; 
 const PORT = '5000';
 
-export const API_BASE_URL = `http://${LOCAL_IP}:${PORT}/api`;
+// Dynamically choose the host based on where the app is running
+const HOST = Platform.OS === 'web' ? 'localhost' : LOCAL_IP;
+
+export const API_BASE_URL = `http://${HOST}:${PORT}/api`;
