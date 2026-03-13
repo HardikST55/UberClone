@@ -9,7 +9,7 @@ A ride-hailing platform consisting of a User App, Driver App, Backend API, and A
 
 ## 2. Technology Stack & LTS Versions
 
-# Core Infrastructure
+### Core Infrastructure
 
 - **IDE / Editor:** Visual Studio Code (VS Code)
 - **Backend Runtime:** Node.js (v20.x LTS)
@@ -17,7 +17,7 @@ A ride-hailing platform consisting of a User App, Driver App, Backend API, and A
 - **ORM:** Prisma (v6.x / v7.x compatible) with @prisma/adapter-pg
 - **Cloud Hosting:** AWS (EC2/RDS/S3) — Planned
 
-# Backend (/backend)
+### Backend (/backend)
 
 - **Framework:** Express.js
 - **Environment:** dotenv (v17.3.1)
@@ -28,7 +28,7 @@ A ride-hailing platform consisting of a User App, Driver App, Backend API, and A
 - **Push Notifications:** firebase-admin, expo-server-sdk
 - **Dev Tools:** nodemon (v3.1.14)
 
-# Mobile Frontend — User App (/user-app)
+### Mobile Frontend — User App (/user-app)
 
 - **Framework:** React Native (v0.73.x LTS) via Expo SDK (~55.0.5)
 - **Navigation:** @react-navigation/native, @react-navigation/native-stack, react-native-screens (~4.23.0), react-native-safe-area-context (~5.6.2)
@@ -36,14 +36,14 @@ A ride-hailing platform consisting of a User App, Driver App, Backend API, and A
 - **Maps & GPS:** react-native-maps (v1.10.x+), expo-location
 - **Web Support:** react-native-web, react-dom, @expo/webpack-config
 
-# Mobile Frontend — Driver App (/driver-app)
+### Mobile Frontend — Driver App (/driver-app)
 
 - **Framework:** React Native (v0.73.x LTS) via Expo SDK (~55.0.5)
 - **Maps & GPS:** react-native-maps, expo-location
 - **Push Notifications:** expo-notifications, expo-device, expo-constants
 - **Web Support:** react-native-web, react-dom
 
-# Web Frontend — Admin Panel (/admin-panel)
+### Web Frontend — Admin Panel (/admin-panel)
 
 - **Framework:** React.js (v18.2.x LTS)
 - **Build Tool:** Vite
@@ -51,7 +51,7 @@ A ride-hailing platform consisting of a User App, Driver App, Backend API, and A
 - **Styling:** tailwindcss (v3.x), postcss, autoprefixer
 - **UI Assets:** lucide-react
 
-# External Integrations (Modular MVP)
+### External Integrations (Modular MVP)
 
 - **Maps:** Google Maps API (Routing, Places, Geocoding) — Web fallback: OpenStreetMap
 - **Firebase/Expo:** Push Notifications (Expo Push API routing to APNs/FCM) — Integrated

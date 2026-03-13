@@ -2,7 +2,7 @@
 // Description: Smart API configuration handling both PC and Mobile browsers.
 
 // UPDATE THIS to your computer's current Wi-Fi/Hotspot IPv4 address!
-const LOCAL_IP = '192.168.29.31'; 
+const LOCAL_IP = '192.168.29.49'; 
 const PORT = '5000';
 
 // In pure React (Web), we check the browser's current URL instead of Platform.OS
