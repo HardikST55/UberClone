@@ -1,6 +1,6 @@
 # Uber Clone Project State
 
-**Last Updated:** Phase 6 - Firebase Push Notifications (FCM)
+**Last Updated:** Phase 6 - Push Notifications (FCM/Expo) Infra Complete
 **Current Phase:** Phase 6 - Integrations & Payments
 
 ## 1. Project Overview
@@ -115,7 +115,7 @@ UberClone/
 │       ├── screens/
 │       │   ├── LoginScreen.js        # Driver Auth & RBAC logic (v1.0)
 │       │   ├── RegisterScreen.js     # Strict Validation & Forced DRIVER Role (v1.1)
-│       │   └── HomeScreen.js         # Driver Dashboard & Live GPS Tracking (v1.4)
+│       │   └── HomeScreen.js         # Driver Dashboard, Push Sync & Wake-up Logic (v1.5)
 │       └── utils/
 │           ├── socket.js             # Centralized WebSocket manager (v1.0)
 │           └── notifications.js      # Expo Push Token generator (v1.1)
@@ -305,6 +305,7 @@ _This section records changes made, reasons for modifications, and testing confi
 * **[Phase 6]**: Upgraded `rideController.js` (v1.3) to integrate the Expo Push API. Successfully broadcasted localized notifications (`title`, `body`, `data`) alongside WebSockets when a rider requests a cab.
 - **[Phase 6]**: Upgraded `driver-app/src/screens/HomeScreen.js` (v1.4) to replace the deprecated `SafeAreaView` from `react-native` with the modern `react-native-safe-area-context` equivalent.
 * **[Phase 6]**: Successfully achieved end-to-end push notification delivery on a physical iOS device natively breaking through the background app state.
+* **[Phase 6]**: Upgraded `driver-app/src/screens/HomeScreen.js` (v1.5) to solve the WebSocket "Missed Connection" backgrounding issue. Implemented `expo-notifications` tap listeners and a `fetchPendingRide` polling function to safely sync missed ride requests when the app wakes up from a push notification.
 
 ## 7. Rollback State
 

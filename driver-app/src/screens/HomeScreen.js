@@ -1,5 +1,5 @@
-0; // File: src/screens/HomeScreen.js | Version: v1.3 | Phase: 4
-// Description: Driver Dashboard with WebSockets and Incoming Ride UI.
+// File: src/screens/HomeScreen.js | Version: v1.5 | Phase: 6
+// Description: Driver Dashboard with WebSockets, Live GPS, and Push Notification Sync.
 
 import React, { useState, useEffect } from "react";
 import {
@@ -11,22 +11,23 @@ import {
   Dimensions,
   Alert,
 } from "react-native";
+// 👇 Fixed: Using the modern SafeAreaView to prevent Expo warnings
+import { SafeAreaView } from "react-native-safe-area-context";
 import Map from "../components/Map";
 import { registerForPushNotificationsAsync } from "../utils/notifications";
-import { SafeAreaView } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { API_BASE_URL } from "../config/api";
-import socket from "../utils/socket"; // <-- Import our new socket manager
+import socket from "../utils/socket";
 import * as Location from "expo-location";
+// 👇 Fixed: Added Expo Notifications to listen for physical taps
+import * as Notifications from "expo-notifications";
 
 export default function HomeScreen() {
   const [isOnline, setIsOnline] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-
-  // NEW STATE: Holds the incoming ride data when a user requests a cab
   const [incomingRide, setIncomingRide] = useState(null);
   const [driverLocation, setDriverLocation] = useState(null);
-  const [activeRide, setActiveRide] = useState(null); // Tracks the ride after acceptance
+  const [activeRide, setActiveRide] = useState(null);
   const [locationSubscription, setLocationSubscription] = useState(null);
 
   const showAlert = (title, message) => {
@@ -34,11 +35,10 @@ export default function HomeScreen() {
     else Alert.alert(title, message);
   };
 
-  // --- PUSH NOTIFICATION USING FIREBASE ---
+  // --- 1. PUSH NOTIFICATION SETUP ---
   useEffect(() => {
     const setupNotifications = async () => {
       const token = await registerForPushNotificationsAsync();
-
       if (token) {
         try {
           const userToken = await AsyncStorage.getItem("driverToken");
@@ -50,11 +50,8 @@ export default function HomeScreen() {
             },
             body: JSON.stringify({ fcm_token: token }),
           });
-
-          // 👇 ACTUALLY CHECK IF THE SERVER ACCEPTED IT
           if (!response.ok) {
-            const errorData = await response.json();
-            console.error("❌ Backend rejected the token:", errorData);
+            console.error("❌ Backend rejected the token");
           } else {
             console.log("✅ Push token successfully saved to Neon DB!");
           }
@@ -63,11 +60,48 @@ export default function HomeScreen() {
         }
       }
     };
-
     setupNotifications();
   }, []);
 
-  // --- SAFETY NET: Kill GPS if app is closed ---
+  // --- 2. FETCH MISSED RIDES (THE "WAKE UP" CALL) ---
+  const fetchPendingRide = async () => {
+    try {
+      const token = await AsyncStorage.getItem("driverToken");
+      const response = await fetch(`${API_BASE_URL}/rides/available`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (response.ok) {
+        const rides = await response.json();
+        if (rides.length > 0) {
+          console.log("🔔 Found a missed ride request!");
+          setIncomingRide(rides[0]); // Show the popup for the first available ride
+        } else {
+          console.log("No pending rides found.");
+        }
+      }
+    } catch (error) {
+      console.error("Failed to fetch missed rides:", error);
+    }
+  };
+
+  // --- 3. NOTIFICATION TAP LISTENER ---
+  useEffect(() => {
+    // This fires ONLY when the user physically taps the banner
+    const subscription = Notifications.addNotificationResponseReceivedListener(
+      (response) => {
+        const data = response.notification.request.content.data;
+        console.log("👆 User tapped notification! Ride ID:", data?.rideId);
+
+        // The app woke up from a tap, fetch what we missed!
+        fetchPendingRide();
+      },
+    );
+
+    return () => subscription.remove();
+  }, []);
+
+  // --- 4. SAFETY NET: Kill GPS if app is closed ---
   useEffect(() => {
     return () => {
       if (locationSubscription) {
@@ -76,17 +110,11 @@ export default function HomeScreen() {
     };
   }, [locationSubscription]);
 
-  // --- FETCH INITIAL DRIVER LOCATION ---
-  // This ensures the blue pin shows up on the map as soon as the app loads!
+  // --- 5. INITIAL DRIVER LOCATION ---
   useEffect(() => {
     (async () => {
       let { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== "granted") {
-        console.warn("Location permission denied");
-        return;
-      }
-
-      // Grab the current location just to center the map and show the blue pin
+      if (status !== "granted") return;
       let location = await Location.getCurrentPositionAsync({});
       setDriverLocation({
         lat: location.coords.latitude,
@@ -95,39 +123,26 @@ export default function HomeScreen() {
     })();
   }, []);
 
-  // --- SOCKET LISTENER ---
+  // --- 6. SOCKET LISTENER (For when app is open) ---
   useEffect(() => {
-    // 1. Safety Check: Prevent crash if bundler failed to load the socket
-    if (!socket) {
-      console.warn(
-        "⚠️ Socket module is missing. Did you restart the Expo server?",
-      );
-      return;
-    }
-
-    // 2. Define the listener handler
+    if (!socket) return;
     const handleNewRide = (rideData) => {
-      console.log("🔔 INCOMING RIDE REQUEST:", rideData);
+      console.log("🔔 INCOMING RIDE REQUEST VIA SOCKET:", rideData);
       setIncomingRide(rideData);
     };
-
-    // 3. Attach listener
     socket.on("new_ride_request", handleNewRide);
-
-    // 4. Cleanup listener on unmount
     return () => {
       socket.off("new_ride_request", handleNewRide);
     };
   }, []);
 
-  // --- TOGGLE ONLINE STATUS ---
+  // --- 7. TOGGLE ONLINE STATUS ---
   const toggleOnlineStatus = async () => {
     setIsLoading(true);
     const newStatus = !isOnline;
 
     try {
       const token = await AsyncStorage.getItem("driverToken");
-
       if (!token) {
         showAlert("Auth Error", "Please log in again.");
         setIsLoading(false);
@@ -146,23 +161,22 @@ export default function HomeScreen() {
       const data = await response.json();
 
       if (response.ok) {
-        setIsOnline(data.is_online); // Update UI only if DB update succeeds
+        setIsOnline(data.is_online);
 
-        // --- SOCKET CONNECTION LOGIC ---
         if (data.is_online) {
           socket.connect();
           console.log("📡 Socket connected: Listening for rides...");
+          // 🚨 WAKE UP CHECK: Check if a ride came in right before we went online
+          fetchPendingRide();
         } else {
           socket.disconnect();
-          setIncomingRide(null); // Clear any pending rides if they go offline
-
+          setIncomingRide(null);
           if (locationSubscription) {
-            locationSubscription.remove(); // Stops the physical GPS chip from watching
+            locationSubscription.remove();
             setLocationSubscription(null);
           }
-          setActiveRide(null); // Clears the destination pin
-          setDriverLocation(null); // Clears the driver pin
-
+          setActiveRide(null);
+          setDriverLocation(null);
           console.log("🔌 Socket disconnected.");
         }
       } else {
@@ -176,7 +190,7 @@ export default function HomeScreen() {
     }
   };
 
-  // --- HANDLE RIDE ACTION & LIVE TRACKING ---
+  // --- 8. ACCEPT RIDE ---
   const acceptRide = async () => {
     setIsLoading(true);
     try {
@@ -195,7 +209,7 @@ export default function HomeScreen() {
 
       if (response.ok) {
         showAlert("Ride Accepted!", "Starting GPS tracking...");
-        setActiveRide(incomingRide); // Move the ride into "Active" status
+        setActiveRide(incomingRide);
         setIncomingRide(null);
 
         socket.emit("ride_accepted", {
@@ -203,28 +217,18 @@ export default function HomeScreen() {
           driverId: data.ride.driver_id,
         });
 
-        // 🚨 START LIVE GPS TRACKING 🚨
         let { status } = await Location.requestForegroundPermissionsAsync();
         if (status !== "granted") {
-          showAlert(
-            "Permission Denied",
-            "We need your location to route you to the rider!",
-          );
+          showAlert("Permission Denied", "We need your location to route you!");
           setIsLoading(false);
           return;
         }
 
-        // Watch the GPS chip and trigger this callback every time the phone moves
         const sub = await Location.watchPositionAsync(
-          { accuracy: Location.Accuracy.High, distanceInterval: 10 }, // Update every 10 meters
+          { accuracy: Location.Accuracy.High, distanceInterval: 10 },
           (location) => {
             const { latitude, longitude } = location.coords;
-            console.log("📍 GPS Moved:", latitude, longitude);
-
-            // 1. Update our local map marker
             setDriverLocation({ lat: latitude, lng: longitude });
-
-            // 2. Stream it to the Rider via WebSockets!
             socket.emit("update_location", {
               rideId: incomingRide.id,
               latitude: latitude,
@@ -247,7 +251,7 @@ export default function HomeScreen() {
 
   const declineRide = () => {
     console.log("Ride Declined.");
-    setIncomingRide(null); // Hide UI, wait for the next one
+    setIncomingRide(null);
   };
 
   return (
@@ -266,8 +270,7 @@ export default function HomeScreen() {
         />
       </View>
 
-      {/* Top Header */}
-      <SafeAreaView style={styles.headerContainer}>
+      <SafeAreaView style={styles.headerContainer} edges={["top"]}>
         <View style={styles.header}>
           <Text style={styles.headerText}>
             Status:{" "}
@@ -289,7 +292,7 @@ export default function HomeScreen() {
             </Text>
           </Text>
           <Text style={styles.rideDetail}>
-            Pickup Lat: {incomingRide.pickup_lat?.substring(0, 7)}...
+            Pickup Lat: {incomingRide.pickup_lat?.toString().substring(0, 7)}...
           </Text>
 
           <View style={styles.actionRow}>
@@ -318,7 +321,7 @@ export default function HomeScreen() {
         </Text>
 
         <TouchableOpacity
-          disabled={isLoading || incomingRide !== null} // Disable toggle if a ride is ringing!
+          disabled={isLoading || incomingRide !== null}
           style={[
             styles.toggleButton,
             isOnline ? styles.offlineButton : styles.onlineButton,
@@ -344,10 +347,10 @@ const styles = StyleSheet.create({
   mapWrapper: { ...StyleSheet.absoluteFillObject, zIndex: 1 },
   headerContainer: {
     position: "absolute",
-    top: Platform.OS === "android" ? 40 : 20,
     width: "100%",
     zIndex: 10,
     alignItems: "center",
+    // Handled by safe-area-context now, padding removed
   },
   header: {
     backgroundColor: "#fff",
@@ -359,6 +362,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 5,
     elevation: 5,
+    marginTop: 10,
   },
   headerText: { fontSize: 16, fontWeight: "bold" },
   bottomPanel: {
@@ -392,8 +396,6 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     letterSpacing: 1,
   },
-
-  // New Styles for Incoming Ride UI
   incomingContainer: {
     position: "absolute",
     top: "30%",
