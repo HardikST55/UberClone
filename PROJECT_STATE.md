@@ -92,20 +92,21 @@ UberClone/
 │       ├── controllers/
 │       │   ├── adminController.js    # Secure Admin data fetching & BigInt serialization (v1.0)
 │       │   ├── authController.js     # Auth logic & FCM Token saving (v1.5)
-│       │   ├── rideController.js     # Ride logic & Expo Push broadcasting (v1.3)
+│       │   ├── rideController.js     # Added getRideById & Rider Push Notification (v1.5)
 │       │   └── driverController.js   # Driver status & Prisma upserts (v1.1)
 │       ├── middleware/
 │       │   └── authMiddleware.js     # JWT verification (v1.0)
 │       ├── routes/
 │       │   ├── adminRoutes.js        # Protected Admin endpoints (v1.0)
 │       │   ├── authRoutes.js         # Auth endpoints including /fcm-token (v1.2)
-│       │   ├── rideRoutes.js         # Ride endpoints (v1.1)
+│       │   ├── rideRoutes.js         # Added GET /api/rides/:id endpoint (v1.2)
 │       │   └── driverRoutes.js       # Driver endpoints (v1.0)
 │       ├── sockets/
 │       │   └── socketHandler.js      # WebSocket logic (v1.1 - Ride Relay)
 │       └── index.js                  # Server entry point (v1.4 - globally exposed io)
 ├── driver-app/                       # React Native App (Expo) for Drivers
 │   ├── App.js                        # Main app component with Navigation (v1.1)
+│   ├── app.json                      # Added EAS projectId configuration
 │   ├── package.json
 │   └── src/
 │       ├── config/
@@ -121,6 +122,7 @@ UberClone/
 │           └── notifications.js      # Expo Push Token generator (v1.1)
 ├── user-app/                         # React Native App (Expo) for Riders
 │   ├──App.js                         # Main app component with Navigation (v1.0)
+│   ├── app.json                      # Added EAS projectId configuration
 │   ├── package.json
 │   └── src/
 │       ├── components/
@@ -133,8 +135,9 @@ UberClone/
 │       ├── screens/
 │       │   ├── LoginScreen.js        # UI & API Integration (v1.3 - Driver RBAC Block)
 │       │   ├── RegisterScreen.js     # UI & API Integration (v1.5 - Strict Regex Validation)
-│       │   └── HomeScreen.js         # Map Screen with Real GPS & WebSockets (v2.0)
+│       │   └── HomeScreen.js         # Added Push Sync & Wake-up Logic (v2.2)
 │       └── utils/
+│           ├── notifications.js      # Expo Push Token generator (v1.0)
 │           └── socket.js             # Centralized WebSocket manager (v1.0)
 ├── .gitattributes
 ├── .gitignore
@@ -306,6 +309,10 @@ _This section records changes made, reasons for modifications, and testing confi
 - **[Phase 6]**: Upgraded `driver-app/src/screens/HomeScreen.js` (v1.4) to replace the deprecated `SafeAreaView` from `react-native` with the modern `react-native-safe-area-context` equivalent.
 * **[Phase 6]**: Successfully achieved end-to-end push notification delivery on a physical iOS device natively breaking through the background app state.
 * **[Phase 6]**: Upgraded `driver-app/src/screens/HomeScreen.js` (v1.5) to solve the WebSocket "Missed Connection" backgrounding issue. Implemented `expo-notifications` tap listeners and a `fetchPendingRide` polling function to safely sync missed ride requests when the app wakes up from a push notification.
+* **[Phase 6]**: Configured `expo-notifications` for the `user-app`, generating a unique EAS `projectId` and successfully saving the Rider's `fcm_token` to the Neon DB upon login.
+* **[Phase 6]**: Upgraded `backend/src/controllers/rideController.js` (v1.5) to include the Rider in the `acceptRide` database query, extracting their token and firing an Expo Push Notification when a driver accepts the ride.
+* **[Phase 6]**: Created `GET /api/rides/:id` endpoint in `backend/src/routes/rideRoutes.js` (v1.2) and `rideController.js` to allow mobile apps to fetch specific ride states.
+* **[Phase 6]**: Upgraded `user-app/src/screens/HomeScreen.js` (v2.2) to solve the "Missed Connection" backgrounding issue for Riders. Implemented `expo-notifications` tap listeners and a `syncRideStatus` polling function to safely pull accepted ride data and reconnect to the active Socket room when the app wakes up.
 
 ## 7. Rollback State
 

@@ -1,4 +1,4 @@
-// File: src/controllers/rideController.js | Version: v1.3 | Phase: 6
+// File: src/controllers/rideController.js | Version: v1.5 | Phase: 6
 // Description: Handles ride creation, acceptance, and updates.
 
 const prisma = require("../config/prisma");
@@ -22,7 +22,7 @@ exports.requestRide = async (req, res) => {
         .json({ message: "Please provide all location coordinates." });
     }
 
-    // Mock fare calculation 
+    // Mock fare calculation
     const calculatedFare = (Math.random() * (30 - 10) + 10).toFixed(2);
 
     // Create the ride in the database
@@ -45,7 +45,7 @@ exports.requestRide = async (req, res) => {
     if (io) {
       console.log(`📣 Broadcasting new ride ${rideIdString} to all drivers!`);
       io.emit("new_ride_request", {
-        id: rideIdString, 
+        id: rideIdString,
         pickup_lat: newRide.pickup_lat,
         pickup_lng: newRide.pickup_lng,
         drop_lat: newRide.drop_lat,
@@ -67,13 +67,13 @@ exports.requestRide = async (req, res) => {
     let messages = [];
 
     for (let driver of onlineDrivers) {
-      const pushToken = driver.user.fcm_token; 
+      const pushToken = driver.user.fcm_token;
 
       // Check if it's a valid Expo token
       if (pushToken && Expo.isExpoPushToken(pushToken)) {
         messages.push({
           to: pushToken,
-          sound: "default", 
+          sound: "default",
           title: "🚨 New Ride Request!",
           body: `Tap to accept! Est. Fare: $${calculatedFare}`, // <-- FIXED: Uses calculatedFare
           data: { rideId: rideIdString }, // <-- FIXED: Uses safely converted string ID
@@ -155,7 +155,7 @@ exports.acceptRide = async (req, res) => {
     }
 
     const rideId = BigInt(req.params.id);
-    const userId = BigInt(req.user.userId);
+    const userId = BigInt(req.user.userId || req.user.id);
 
     // 1. Fetch the Driver profile associated with this User
     let driverProfile = await prisma.driver.findUnique({
@@ -183,15 +183,41 @@ exports.acceptRide = async (req, res) => {
       return res.status(400).json({ message: "Ride is no longer available." });
     }
 
-    // 4. Update the ride using the Driver ID (NOT the User ID)
+    // 4. Update the ride and INCLUDE the rider's profile so we can get their Push Token!
     const updatedRide = await prisma.ride.update({
       where: { id: rideId },
       data: {
-        driver_id: driverProfile.id, // <-- This was the fix!
+        driver_id: driverProfile.id,
         status: "ACCEPTED",
+      },
+      include: {
+        rider: true, // <--- Grabs the Rider's User record!
       },
     });
 
+    // ==========================================
+    // 5. 🚨 FIRE EXPO PUSH NOTIFICATION TO RIDER 🚨
+    // ==========================================
+    const riderToken = updatedRide.rider.fcm_token;
+
+    if (riderToken && Expo.isExpoPushToken(riderToken)) {
+      try {
+        await expo.sendPushNotificationsAsync([
+          {
+            to: riderToken,
+            sound: "default",
+            title: "🚗 Driver on the way!",
+            body: `Your driver has accepted the ride and is heading to your pickup location.`,
+            data: { rideId: updatedRide.id.toString(), status: "ACCEPTED" },
+          },
+        ]);
+        console.log("📲 Acceptance Push Notification sent to Rider!");
+      } catch (error) {
+        console.error("❌ Error sending acceptance push notification:", error);
+      }
+    }
+
+    // 6. Return response to the Driver app
     res.status(200).json({
       message: "Ride accepted successfully",
       ride: {
@@ -199,10 +225,38 @@ exports.acceptRide = async (req, res) => {
         id: updatedRide.id.toString(),
         rider_id: updatedRide.rider_id.toString(),
         driver_id: updatedRide.driver_id.toString(),
+        // remove the nested rider object from the response so we don't leak passwords to the driver
+        rider: undefined,
       },
     });
   } catch (error) {
     console.error("Accept Ride Error:", error);
     res.status(500).json({ message: "Server error accepting ride." });
+  }
+};
+
+// @route   GET /api/rides/:id
+// @desc    Get details of a specific ride (For syncing state)
+// @access  Private
+exports.getRideById = async (req, res) => {
+  try {
+    const rideId = BigInt(req.params.id);
+    const ride = await prisma.ride.findUnique({
+      where: { id: rideId },
+    });
+
+    if (!ride) {
+      return res.status(404).json({ message: "Ride not found." });
+    }
+
+    res.status(200).json({
+      ...ride,
+      id: ride.id.toString(),
+      rider_id: ride.rider_id.toString(),
+      driver_id: ride.driver_id ? ride.driver_id.toString() : null,
+    });
+  } catch (error) {
+    console.error("Get Ride By Id Error:", error);
+    res.status(500).json({ message: "Server error fetching ride." });
   }
 };

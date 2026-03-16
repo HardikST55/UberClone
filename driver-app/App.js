@@ -9,8 +9,7 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 // Import Screens
 import LoginScreen from "./src/screens/LoginScreen";
 import RegisterScreen from "./src/screens/RegisterScreen";
-import HomeScreen from './src/screens/HomeScreen';
-
+import HomeScreen from "./src/screens/HomeScreen";
 
 const Stack = createNativeStackNavigator();
 

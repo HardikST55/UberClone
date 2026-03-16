@@ -1,5 +1,5 @@
-// File: src/screens/HomeScreen.js | Version: v2.0 | Phase: 4
-// Description: Robust WebSocket integration with REAL Live GPS for the Rider.
+// File: src/screens/HomeScreen.js | Version: v2.2 | Phase: 6
+// Description: Robust WebSocket integration with REAL Live GPS and Wake-up Sync for the Rider.
 
 import React, { useState, useEffect } from "react";
 import {
@@ -11,18 +11,19 @@ import {
   Dimensions,
   Platform,
 } from "react-native";
+import { registerForPushNotificationsAsync } from "../utils/notifications";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Map from "../components/Map";
 import LocationSearch from "../components/LocationSearch";
 import { API_BASE_URL } from "../config/api";
 import { socket } from "../utils/socket";
-import * as Location from "expo-location"; // <-- ADDED: Location Library
+import * as Location from "expo-location";
+import * as Notifications from "expo-notifications"; // <-- ADDED: Listen for taps!
 
 export default function HomeScreen() {
   const [destination, setDestination] = useState(null);
-  const [currentLocation, setCurrentLocation] = useState(null); // <-- ADDED: Real GPS State
+  const [currentLocation, setCurrentLocation] = useState(null);
 
-  // States for Live Tracking
   const [rideStatus, setRideStatus] = useState(null);
   const [driverLocation, setDriverLocation] = useState(null);
   const [currentRideId, setCurrentRideId] = useState(null);
@@ -35,7 +36,71 @@ export default function HomeScreen() {
     }
   };
 
-  // --- FETCH INITIAL RIDER LOCATION ---
+  // --- 1. PUSH NOTIFICATION SETUP ---
+  useEffect(() => {
+    const setupNotifications = async () => {
+      const token = await registerForPushNotificationsAsync();
+      if (token) {
+        try {
+          const userToken = await AsyncStorage.getItem("userToken");
+          const response = await fetch(`${API_BASE_URL}/auth/fcm-token`, {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${userToken}`,
+            },
+            body: JSON.stringify({ fcm_token: token }),
+          });
+        } catch (err) {
+          console.error("❌ Failed to reach backend:", err);
+        }
+      }
+    };
+    setupNotifications();
+  }, []);
+
+  // --- 2. FETCH RIDE STATUS (WAKE UP CALL) ---
+  const syncRideStatus = async (rideId) => {
+    try {
+      const token = await AsyncStorage.getItem("userToken");
+      const response = await fetch(`${API_BASE_URL}/rides/${rideId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (response.ok) {
+        const ride = await response.json();
+        if (ride.status === "ACCEPTED") {
+          console.log("🔔 Woke up and found ride was ACCEPTED!");
+          setRideStatus("ACCEPTED");
+          setCurrentRideId(ride.id);
+
+          // Re-join the socket room just in case we disconnected while asleep!
+          socket.connect();
+          socket.emit("join_ride", ride.id);
+        }
+      }
+    } catch (error) {
+      console.error("Failed to sync ride status:", error);
+    }
+  };
+
+  // --- 3. NOTIFICATION TAP LISTENER ---
+  useEffect(() => {
+    const subscription = Notifications.addNotificationResponseReceivedListener(
+      (response) => {
+        const data = response.notification.request.content.data;
+        console.log("👆 Rider tapped notification! Ride ID:", data?.rideId);
+
+        if (data?.rideId) {
+          syncRideStatus(data.rideId);
+        }
+      },
+    );
+
+    return () => subscription.remove();
+  }, []);
+
+  // --- 4. FETCH INITIAL RIDER LOCATION ---
   useEffect(() => {
     (async () => {
       let { status } = await Location.requestForegroundPermissionsAsync();
@@ -46,8 +111,6 @@ export default function HomeScreen() {
         );
         return;
       }
-
-      // Grab the physical GPS coordinates of the Rider
       let location = await Location.getCurrentPositionAsync({});
       setCurrentLocation({
         lat: location.coords.latitude,
@@ -56,13 +119,10 @@ export default function HomeScreen() {
     })();
   }, []);
 
-  // --- SOCKET LISTENERS ---
+  // --- 5. SOCKET LISTENERS ---
   useEffect(() => {
     socket.on("connect", () =>
       console.log("✅ Socket Connected! ID:", socket.id),
-    );
-    socket.on("connect_error", (error) =>
-      console.log("❌ Socket Error:", error.message),
     );
 
     socket.on("ride_accepted", (data) => {
@@ -78,24 +138,14 @@ export default function HomeScreen() {
 
     return () => {
       socket.off("connect");
-      socket.off("connect_error");
       socket.off("ride_accepted");
       socket.off("driver_location_updated");
-      socket.disconnect();
+      // Intentionally not disconnecting here so the app keeps tracking when navigating screens
     };
   }, []);
 
   const handleRequestRide = async () => {
-    if (!destination) return;
-
-    // Ensure we actually have the GPS lock before requesting!
-    if (!currentLocation) {
-      showAlert(
-        "Locating...",
-        "Still fetching your GPS signal. Please wait a second.",
-      );
-      return;
-    }
+    if (!destination || !currentLocation) return;
 
     try {
       const token = await AsyncStorage.getItem("userToken");
@@ -104,7 +154,6 @@ export default function HomeScreen() {
         return;
       }
 
-      // 👇 WE NOW SEND THE REAL GPS COORDINATES TO THE DATABASE! 👇
       const response = await fetch(`${API_BASE_URL}/rides/request`, {
         method: "POST",
         headers: {
@@ -124,7 +173,6 @@ export default function HomeScreen() {
       if (response.ok) {
         setDestination(null);
         setRideStatus("SEARCHING");
-
         const stringRoomId = String(data.ride.id);
         setCurrentRideId(stringRoomId);
 
@@ -149,11 +197,9 @@ export default function HomeScreen() {
       )}
 
       <View style={styles.mapWrapper}>
-        {/* Pass the real GPS location as the pickup pin! */}
         <Map driverLocation={driverLocation} pickupLocation={currentLocation} />
       </View>
 
-      {/* 1. Request Panel */}
       {destination && !rideStatus && (
         <View style={styles.bottomPanel}>
           <Text style={styles.destinationTitle}>To: {destination.name}</Text>
@@ -166,7 +212,6 @@ export default function HomeScreen() {
         </View>
       )}
 
-      {/* 2. Active Ride Panel */}
       {rideStatus && (
         <View style={styles.bottomPanel}>
           <Text style={styles.rideStatusTitle}>

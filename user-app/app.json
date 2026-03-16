@@ -11,6 +11,11 @@
       "resizeMode": "contain",
       "backgroundColor": "#ffffff"
     },
+    "extra": {
+      "eas": {
+        "projectId": "8e2a17fc-4b4f-4ba1-885a-df0018718755"
+      }
+    },
     "ios": {
       "supportsTablet": true
     },
