@@ -1,4 +1,4 @@
-// File: src/screens/HomeScreen.js | Version: v2.2 | Phase: 6
+// File: src/screens/HomeScreen.js | Version: v2.3 | Phase: 6
 // Description: Robust WebSocket integration with REAL Live GPS and Wake-up Sync for the Rider.
 
 import React, { useState, useEffect } from "react";
@@ -10,6 +10,7 @@ import {
   Alert,
   Dimensions,
   Platform,
+  Modal,
 } from "react-native";
 import { registerForPushNotificationsAsync } from "../utils/notifications";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -27,6 +28,19 @@ export default function HomeScreen() {
   const [rideStatus, setRideStatus] = useState(null);
   const [driverLocation, setDriverLocation] = useState(null);
   const [currentRideId, setCurrentRideId] = useState(null);
+
+  // --- NEW: Cancellation UI State ---
+  const [showCancelMenu, setShowCancelMenu] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+
+  // --- NEW: Helper to reset the screen after ride ends ---
+  const resetRideState = () => {
+    setRideStatus(null);
+    setCurrentRideId(null);
+    setDriverLocation(null);
+    setDestination(null);
+    setShowCancelMenu(false);
+  };
 
   const showAlert = (title, message) => {
     if (Platform.OS === "web") {
@@ -132,18 +146,39 @@ export default function HomeScreen() {
     });
 
     socket.on("driver_location_updated", (data) => {
-      console.log("📍 Driver moved!", data);
       setDriverLocation({ lat: data.latitude, lng: data.longitude });
+    });
+
+    // 👇 NEW LISTENERS FOR FULL LIFECYCLE
+    socket.on("ride_started", (data) => {
+      setRideStatus("STARTED");
+      showAlert("You're in!", "Heading to your destination.");
+    });
+
+    socket.on("ride_cancelled", (data) => {
+      resetRideState();
+      showAlert(
+        "Ride Cancelled",
+        `The driver cancelled the ride. Reason: ${data.reason}`,
+      );
+    });
+
+    socket.on("ride_completed", (data) => {
+      resetRideState();
+      showAlert("Arrived!", "You have reached your destination.");
     });
 
     return () => {
       socket.off("connect");
       socket.off("ride_accepted");
       socket.off("driver_location_updated");
-      // Intentionally not disconnecting here so the app keeps tracking when navigating screens
+      socket.off("ride_started");
+      socket.off("ride_cancelled");
+      socket.off("ride_completed");
     };
   }, []);
 
+  // --- REQUEST RIDE ---
   const handleRequestRide = async () => {
     if (!destination || !currentLocation) return;
 
@@ -190,6 +225,36 @@ export default function HomeScreen() {
     }
   };
 
+  // --- CANCEL RIDE (USER) ---
+  const handleCancelRide = async (reason) => {
+    setShowCancelMenu(false);
+    setIsLoading(true);
+    try {
+      const token = await AsyncStorage.getItem("userToken");
+      const response = await fetch(
+        `${API_BASE_URL}/rides/${currentRideId}/cancel`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ reason }),
+        },
+      );
+
+      if (response.ok) {
+        resetRideState();
+        showAlert("Ride Cancelled", "You can search for a new ride now.");
+      } else {
+        showAlert("Error", "Could not cancel ride.");
+      }
+    } catch (error) {
+      console.error(error);
+    }
+    setIsLoading(false);
+  };
+
   return (
     <View style={styles.container}>
       {!rideStatus && (
@@ -199,6 +264,36 @@ export default function HomeScreen() {
       <View style={styles.mapWrapper}>
         <Map driverLocation={driverLocation} pickupLocation={currentLocation} />
       </View>
+
+      {/* USER CANCELLATION MODAL */}
+      <Modal transparent={true} visible={showCancelMenu} animationType="fade">
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalBox}>
+            <Text style={styles.modalTitle}>Cancel Ride</Text>
+            <Text style={styles.modalSub}>Please select a reason:</Text>
+            <TouchableOpacity
+              style={styles.modalOption}
+              onPress={() => handleCancelRide("test")}
+            >
+              <Text style={styles.modalOptionText}>Test</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.modalOption}
+              onPress={() => handleCancelRide("develop")}
+            >
+              <Text style={styles.modalOptionText}>Develop</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.modalOption, styles.modalCloseBtn]}
+              onPress={() => setShowCancelMenu(false)}
+            >
+              <Text style={[styles.modalOptionText, { color: "#000" }]}>
+                Go Back
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
 
       {destination && !rideStatus && (
         <View style={styles.bottomPanel}>
@@ -215,9 +310,9 @@ export default function HomeScreen() {
       {rideStatus && (
         <View style={styles.bottomPanel}>
           <Text style={styles.rideStatusTitle}>
-            {rideStatus === "SEARCHING"
-              ? "Finding your driver..."
-              : "Driver is on the way!"}
+            {rideStatus === "SEARCHING" && "Finding your driver..."}
+            {rideStatus === "ACCEPTED" && "Driver is on the way!"}
+            {rideStatus === "STARTED" && "Driving to destination..."}
           </Text>
 
           {rideStatus === "ACCEPTED" && (
@@ -227,11 +322,27 @@ export default function HomeScreen() {
             </View>
           )}
 
-          {driverLocation && (
+          {driverLocation && rideStatus !== "SEARCHING" && (
             <Text style={styles.driverCoords}>
               Driver Location: {driverLocation.lat.toFixed(4)},{" "}
               {driverLocation.lng.toFixed(4)}
             </Text>
+          )}
+
+          {/* Show Cancel Button ONLY during Searching or Accepted */}
+          {(rideStatus === "SEARCHING" || rideStatus === "ACCEPTED") && (
+            <TouchableOpacity
+              style={[
+                styles.requestButton,
+                { backgroundColor: "#EF4444", marginTop: 15 },
+              ]}
+              onPress={() => setShowCancelMenu(true)}
+              disabled={isLoading}
+            >
+              <Text style={styles.requestButtonText}>
+                {isLoading ? "Cancelling..." : "Cancel Ride"}
+              </Text>
+            </TouchableOpacity>
           )}
         </View>
       )}
@@ -288,4 +399,29 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   driverCoords: { fontSize: 14, color: "#0066cc", textAlign: "center" },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  modalBox: {
+    width: "80%",
+    backgroundColor: "#fff",
+    padding: 20,
+    borderRadius: 15,
+    alignItems: "center",
+  },
+  modalTitle: { fontSize: 20, fontWeight: "bold", marginBottom: 10 },
+  modalSub: { fontSize: 14, color: "#666", marginBottom: 20 },
+  modalOption: {
+    width: "100%",
+    padding: 15,
+    backgroundColor: "#EF4444",
+    borderRadius: 8,
+    marginBottom: 10,
+    alignItems: "center",
+  },
+  modalOptionText: { color: "#fff", fontWeight: "bold", fontSize: 16 },
+  modalCloseBtn: { backgroundColor: "#E5E7EB" },
 });

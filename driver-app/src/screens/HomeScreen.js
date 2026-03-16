@@ -1,5 +1,5 @@
-// File: src/screens/HomeScreen.js | Version: v1.8 | Phase: 6
-// Description: Driver Dashboard with Advanced Ride Lifecycle & Background Cleanup.
+// File: src/screens/HomeScreen.js | Version: v1.9 | Phase: 6
+// Description: Driver Dashboard with Picked Up Phase, Cancellations, & Background Cleanup.
 
 import React, { useState, useEffect } from "react";
 import {
@@ -21,11 +21,10 @@ import socket from "../utils/socket";
 import * as Location from "expo-location";
 import * as Notifications from "expo-notifications";
 
-// --- OVERRIDE FOREGROUND NOTIFICATIONS (Point #4) ---
-// If the app is OPEN, do NOT show the physical drop-down banner.
+// --- OVERRIDE FOREGROUND NOTIFICATIONS ---
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
-    shouldShowAlert: false, // <-- Suppresses the banner in foreground
+    shouldShowAlert: false,
     shouldPlaySound: true,
     shouldSetBadge: false,
   }),
@@ -40,8 +39,9 @@ export default function HomeScreen({ navigation }) {
   const [driverLocation, setDriverLocation] = useState(null);
   const [locationSubscription, setLocationSubscription] = useState(null);
 
-  // New State for Cancellation UI
+  // Advanced Lifecycle States
   const [showCancelMenu, setShowCancelMenu] = useState(false);
+  const [ridePhase, setRidePhase] = useState(null); // 'ACCEPTED' or 'STARTED'
 
   const showAlert = (title, message) => {
     if (Platform.OS === "web") window.alert(`${title}\n\n${message}`);
@@ -86,20 +86,17 @@ export default function HomeScreen({ navigation }) {
     }
   };
 
-  // --- NOTIFICATION LISTENERS (Background & Foreground) ---
+  // --- NOTIFICATION LISTENERS ---
   useEffect(() => {
-    // 1. Fires when the user taps the notification banner (App was asleep)
     const tapSubscription =
       Notifications.addNotificationResponseReceivedListener((response) => {
         console.log("👆 Notification tapped!");
         fetchPendingRide();
       });
 
-    // 2. Fires when a notification arrives while the app is OPEN (Foreground)
     const foregroundSubscription =
       Notifications.addNotificationReceivedListener((notification) => {
         console.log("📥 Invisible Foreground Push Received! Triggering UI...");
-        // The push arrived silently. Let's force the app to fetch the ride and show the popup!
         fetchPendingRide();
       });
 
@@ -109,7 +106,7 @@ export default function HomeScreen({ navigation }) {
     };
   }, []);
 
-  // --- LOCATION & SOCKET SETUP ---
+  // --- LOCATION SETUP ---
   useEffect(() => {
     return () => {
       if (locationSubscription) locationSubscription.remove();
@@ -145,8 +142,6 @@ export default function HomeScreen({ navigation }) {
     socket.on("connect", handleConnect);
     socket.on("new_ride_request", handleNewRide);
 
-    // SAFETY NET: If the socket auto-connected before this listener was attached,
-    // manually trigger the registration right now!
     if (socket.connected) {
       handleConnect();
     }
@@ -157,12 +152,11 @@ export default function HomeScreen({ navigation }) {
     };
   }, []);
 
-  // --- LOGOUT LOGIC (Point #1) ---
+  // --- LOGOUT LOGIC ---
   const handleLogout = async () => {
     try {
       const token = await AsyncStorage.getItem("driverToken");
       if (token && isOnline) {
-        // Force offline in DB before leaving
         await fetch(`${API_BASE_URL}/drivers/status`, {
           method: "PUT",
           headers: {
@@ -180,7 +174,6 @@ export default function HomeScreen({ navigation }) {
     if (locationSubscription) locationSubscription.remove();
     await AsyncStorage.removeItem("driverToken");
 
-    // Redirect to Login Screen
     if (navigation) {
       navigation.replace("Login");
     } else {
@@ -213,7 +206,6 @@ export default function HomeScreen({ navigation }) {
 
         if (data.is_online) {
           socket.connect();
-          // Registration is now safely handled by the socket 'connect' listener above!
           fetchPendingRide();
         } else {
           socket.disconnect();
@@ -223,6 +215,7 @@ export default function HomeScreen({ navigation }) {
             setLocationSubscription(null);
           }
           setActiveRide(null);
+          setRidePhase(null);
           setDriverLocation(null);
         }
       } else {
@@ -255,6 +248,7 @@ export default function HomeScreen({ navigation }) {
       if (response.ok) {
         setActiveRide(incomingRide);
         setIncomingRide(null);
+        setRidePhase("ACCEPTED"); // Set initial phase
         socket.emit("ride_accepted", {
           rideId: incomingRide.id,
           driverId: data.ride.driver_id,
@@ -284,7 +278,7 @@ export default function HomeScreen({ navigation }) {
     }
   };
 
-  // --- CANCEL RIDE (Point #2) ---
+  // --- CANCEL RIDE ---
   const handleCancelRide = async (reason) => {
     setShowCancelMenu(false);
     setIsLoading(true);
@@ -303,7 +297,8 @@ export default function HomeScreen({ navigation }) {
       );
 
       if (response.ok) {
-        setActiveRide(null); // Clear the active ride UI
+        setActiveRide(null);
+        setRidePhase(null); // Clear phase
         if (locationSubscription) {
           locationSubscription.remove();
           setLocationSubscription(null);
@@ -318,7 +313,35 @@ export default function HomeScreen({ navigation }) {
     setIsLoading(false);
   };
 
-  // --- COMPLETE RIDE (Point #5) ---
+  // --- PICK UP USER ---
+  const handlePickupUser = async () => {
+    setIsLoading(true);
+    try {
+      const token = await AsyncStorage.getItem("driverToken");
+      const response = await fetch(
+        `${API_BASE_URL}/rides/${activeRide.id}/start`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+        },
+      );
+
+      if (response.ok) {
+        setRidePhase("STARTED"); // Switch to final phase
+      } else {
+        showAlert("Error", "Could not start ride.");
+      }
+    } catch (error) {
+      console.error(error);
+      showAlert("Network Error", "Could not reach the server.");
+    }
+    setIsLoading(false);
+  };
+
+  // --- COMPLETE RIDE ---
   const handleCompleteRide = async () => {
     setIsLoading(true);
     try {
@@ -335,7 +358,8 @@ export default function HomeScreen({ navigation }) {
       );
 
       if (response.ok) {
-        setActiveRide(null); // Clear active ride UI
+        setActiveRide(null);
+        setRidePhase(null); // Clear phase
         if (locationSubscription) {
           locationSubscription.remove();
           setLocationSubscription(null);
@@ -447,7 +471,11 @@ export default function HomeScreen({ navigation }) {
         {activeRide ? (
           // --- UI FOR ACTIVE RIDE ---
           <View style={{ width: "100%" }}>
-            <Text style={styles.statusMessage}>Ride in progress...</Text>
+            <Text style={styles.statusMessage}>
+              {ridePhase === "ACCEPTED"
+                ? "Driving to pickup location..."
+                : "Heading to destination..."}
+            </Text>
             <View style={styles.actionRow}>
               <TouchableOpacity
                 style={[styles.actionButton, styles.declineButton]}
@@ -455,12 +483,22 @@ export default function HomeScreen({ navigation }) {
               >
                 <Text style={styles.actionText}>CANCEL RIDE</Text>
               </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.actionButton, { backgroundColor: "#2563EB" }]}
-                onPress={handleCompleteRide}
-              >
-                <Text style={styles.actionText}>COMPLETE RIDE</Text>
-              </TouchableOpacity>
+
+              {ridePhase === "ACCEPTED" ? (
+                <TouchableOpacity
+                  style={[styles.actionButton, { backgroundColor: "#F59E0B" }]}
+                  onPress={handlePickupUser}
+                >
+                  <Text style={styles.actionText}>PICKED UP</Text>
+                </TouchableOpacity>
+              ) : (
+                <TouchableOpacity
+                  style={[styles.actionButton, { backgroundColor: "#2563EB" }]}
+                  onPress={handleCompleteRide}
+                >
+                  <Text style={styles.actionText}>COMPLETE RIDE</Text>
+                </TouchableOpacity>
+              )}
             </View>
           </View>
         ) : (
@@ -607,8 +645,6 @@ const styles = StyleSheet.create({
   declineButton: { backgroundColor: "#EF4444" },
   acceptButton: { backgroundColor: "#059669" },
   actionText: { color: "#fff", fontWeight: "bold", fontSize: 14 },
-
-  // Modal Styles
   modalOverlay: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.5)",

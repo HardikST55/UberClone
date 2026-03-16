@@ -1,4 +1,4 @@
-// File: src/controllers/rideController.js | Version: v1.6 | Phase: 6
+// File: src/controllers/rideController.js | Version: v1.7 | Phase: 6
 // Description: Handles ride creation, acceptance, and updates.
 
 const prisma = require("../config/prisma");
@@ -343,5 +343,49 @@ exports.completeRide = async (req, res) => {
   } catch (error) {
     console.error("Complete Ride Error:", error);
     res.status(500).json({ message: "Server error completing ride." });
+  }
+};
+
+// @route   PUT /api/rides/:id/start
+// @desc    Driver marks rider as picked up (Ride officially starts)
+// @access  Private (Driver only)
+exports.startRide = async (req, res) => {
+  try {
+    if (req.user.role !== "DRIVER") {
+      return res.status(403).json({ message: "Access denied. Drivers only." });
+    }
+
+    const rideId = BigInt(req.params.id);
+
+    const updatedRide = await prisma.ride.update({
+      where: { id: rideId },
+      data: { status: "STARTED" },
+      include: { rider: true },
+    });
+
+    // 1. Broadcast "Picked Up" status via WebSockets
+    const io = req.app.get("io");
+    if (io) {
+      io.emit("ride_started", { rideId: updatedRide.id.toString() });
+    }
+
+    // 2. Send Push Notification to Rider
+    const riderToken = updatedRide.rider?.fcm_token;
+    if (riderToken && Expo.isExpoPushToken(riderToken)) {
+      await expo.sendPushNotificationsAsync([
+        {
+          to: riderToken,
+          sound: "default",
+          title: "🚕 You're in!",
+          body: `Ride started. Heading to your destination now.`,
+          data: { rideId: updatedRide.id.toString(), status: "STARTED" },
+        },
+      ]);
+    }
+
+    res.status(200).json({ message: "Ride started successfully" });
+  } catch (error) {
+    console.error("Start Ride Error:", error);
+    res.status(500).json({ message: "Server error starting ride." });
   }
 };

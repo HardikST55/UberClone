@@ -1,4 +1,4 @@
-// File: src/components/LocationSearch.js | Version: v1.1 | Phase: 3
+// File: src/components/LocationSearch.js | Version: v1.1 | Phase: 6
 // Description: Search bar with a mock list of destination results.
 
 import React, { useState } from "react";
@@ -13,10 +13,10 @@ import {
 } from "react-native";
 
 const MOCK_LOCATIONS = [
-  { id: "1", name: "San Francisco Airport (SFO)", lat: 37.6213, lng: -122.379 },
-  { id: "2", name: "Golden Gate Bridge", lat: 37.8199, lng: -122.4783 },
-  { id: "3", name: "Union Square", lat: 37.7879, lng: -122.4074 },
-  { id: "4", name: "Oracle Park", lat: 37.7786, lng: -122.3893 },
+  { id: "1", name: "SG Highway", lat: 23.0762, lng: 72.5255 },
+  { id: "2", name: "Vastrapur Lake", lat: 23.0398, lng: 72.5273 },
+  { id: "3", name: "Manek Chowk", lat: 23.0232, lng: 72.5855 },
+  { id: "4", name: "Gujarat Science City", lat: 23.0792, lng: 72.4982 },
 ];
 
 export default function LocationSearch({ onLocationSelect }) {

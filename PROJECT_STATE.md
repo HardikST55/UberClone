@@ -92,14 +92,14 @@ UberClone/
 │       ├── controllers/
 │       │   ├── adminController.js    # Secure Admin data fetching & BigInt serialization (v1.0)
 │       │   ├── authController.js     # Auth logic & FCM Token saving (v1.5)
-│       │   ├── rideController.js     # Added cancelRide & completeRide (v1.6)
+│       │   ├── rideController.js     # Added startRide endpoint (v1.7)
 │       │   └── driverController.js   # Driver status & Prisma upserts (v1.1)
 │       ├── middleware/
 │       │   └── authMiddleware.js     # JWT verification (v1.0)
 │       ├── routes/
 │       │   ├── adminRoutes.js        # Protected Admin endpoints (v1.0)
 │       │   ├── authRoutes.js         # Auth endpoints including /fcm-token (v1.2)
-│       │   ├── rideRoutes.js         # Added Cancel & Complete endpoints (v1.3)
+│       │   ├── rideRoutes.js         # Added /api/rides/:id/start (v1.4)
 │       │   └── driverRoutes.js       # Driver endpoints (v1.0)
 │       ├── sockets/
 │       │   └── socketHandler.js      # Added secure JWT Auto-Offline cleanup (v1.3)
@@ -116,7 +116,7 @@ UberClone/
 │       ├── screens/
 │       │   ├── LoginScreen.js        # Driver Auth & RBAC logic (v1.0)
 │       │   ├── RegisterScreen.js     # Strict Validation & Forced DRIVER Role (v1.1)
-│       │   └── HomeScreen.js         # Socket race condition fix (v1.8)
+│       │   └── HomeScreen.js         # Picked Up Phase, Cancels, & Foreground Fixes (v1.9)
 │       └── utils/
 │           ├── socket.js             # Centralized WebSocket manager (v1.0)
 │           └── notifications.js      # Expo Push Token generator (v1.1)
@@ -127,7 +127,7 @@ UberClone/
 │   └── src/
 │       ├── components/
 │       │   ├── Map.js                # Modular Map with Dynamic Pins (v1.3)
-│       │   └── LocationSearch.js     # Floating search with Mock Results (v1.1)
+│       │   └── LocationSearch.js     # Ahmedabad dummy locations (v1.1)
 │       ├── config/
 │       │   └── api.js                # Central API configuration (v1.0)
 │       ├── context/
@@ -135,7 +135,7 @@ UberClone/
 │       ├── screens/
 │       │   ├── LoginScreen.js        # UI & API Integration (v1.3 - Driver RBAC Block)
 │       │   ├── RegisterScreen.js     # UI & API Integration (v1.5 - Strict Regex Validation)
-│       │   └── HomeScreen.js         # Added Push Sync & Wake-up Logic (v2.2)
+│       │   └── HomeScreen.js         # Full Lifecycle Sync & Rider Cancellation UI (v2.3)
 │       └── utils/
 │           ├── notifications.js      # Expo Push Token generator (v1.0)
 │           └── socket.js             # Centralized WebSocket manager (v1.0)
@@ -197,7 +197,7 @@ Every function must have a brief explanatory comment above it for easy navigatio
 - [x] User and Driver management tables.
 
 ### Phase 6: Integrations & Payments (CURRENT)
-- [ ] Firebase Push Notifications (FCM) setup for both apps. *(In Progress - Backend & Driver App Infra Complete)*
+- [x] Firebase Push Notifications (FCM) setup for both apps.
 - [ ] PayPal integration for checkout processing.
 - [ ] Prepare modular payment adapter for future upgrades.
 
@@ -316,6 +316,10 @@ _This section records changes made, reasons for modifications, and testing confi
 * **[Phase 6]**: Updated `backend/src/index.js` (v1.6) Socket.io initialization with aggressive `pingTimeout` (10000ms) and `pingInterval` (5000ms) to attempt faster detection of dropped connections.
 * **[Phase 6]**: Upgraded `driver-app/src/screens/HomeScreen.js` (v1.8) to fix a React Native race condition where the socket connects before the `on('connect')` listener attaches, ensuring the driver's JWT is reliably emitted via `register_driver`.
 * **[Phase 6]**: *Note:* The "App Force Closed" auto-offline Neon DB sync is currently experiencing mobile OS background-kill limitations (Ghost Sockets). Debugging this specific edge-case is officially deferred to a later phase to prioritize core UI flow.
+* **[Phase 6]**: Completed the full Ride Lifecycle architecture. Created `PUT /api/rides/:id/start` in `rideController.js` (v1.7) to transition rides to the `STARTED` state, emitting `ride_started` via WebSockets and sending "Picked Up" push notifications to the Rider.
+* **[Phase 6]**: Upgraded `driver-app/src/screens/HomeScreen.js` (v1.9) to split the active ride UI into phases (`ACCEPTED` vs `STARTED`), dynamically swapping the bottom panel action buttons from "PICKED UP" (orange) to "COMPLETE RIDE" (blue).
+* **[Phase 6]**: Overhauled `user-app/src/screens/HomeScreen.js` (v2.3) to react to all driver lifecycle events (`ride_accepted`, `ride_started`, `ride_completed`, `ride_cancelled`). Implemented a rider-side Cancellation Modal that allows the user to cancel the ride while searching or waiting for the driver.
+* **[Phase 6]**: Updated `user-app/src/components/LocationSearch.js` (v1.1) to use prime Ahmedabad, Gujarat locations (SG Highway, Vastrapur Lake, Manek Chowk, Science City) as the default search presets.
 
 ## 7. Rollback State
 
