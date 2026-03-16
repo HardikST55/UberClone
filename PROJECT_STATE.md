@@ -92,18 +92,18 @@ UberClone/
 │       ├── controllers/
 │       │   ├── adminController.js    # Secure Admin data fetching & BigInt serialization (v1.0)
 │       │   ├── authController.js     # Auth logic & FCM Token saving (v1.5)
-│       │   ├── rideController.js     # Added getRideById & Rider Push Notification (v1.5)
+│       │   ├── rideController.js     # Added cancelRide & completeRide (v1.6)
 │       │   └── driverController.js   # Driver status & Prisma upserts (v1.1)
 │       ├── middleware/
 │       │   └── authMiddleware.js     # JWT verification (v1.0)
 │       ├── routes/
 │       │   ├── adminRoutes.js        # Protected Admin endpoints (v1.0)
 │       │   ├── authRoutes.js         # Auth endpoints including /fcm-token (v1.2)
-│       │   ├── rideRoutes.js         # Added GET /api/rides/:id endpoint (v1.2)
+│       │   ├── rideRoutes.js         # Added Cancel & Complete endpoints (v1.3)
 │       │   └── driverRoutes.js       # Driver endpoints (v1.0)
 │       ├── sockets/
-│       │   └── socketHandler.js      # WebSocket logic (v1.1 - Ride Relay)
-│       └── index.js                  # Server entry point (v1.4 - globally exposed io)
+│       │   └── socketHandler.js      # Added secure JWT Auto-Offline cleanup (v1.3)
+│       └── index.js                  # Updated with aggressive socket timeouts (v1.6)
 ├── driver-app/                       # React Native App (Expo) for Drivers
 │   ├── App.js                        # Main app component with Navigation (v1.1)
 │   ├── app.json                      # Added EAS projectId configuration
@@ -116,7 +116,7 @@ UberClone/
 │       ├── screens/
 │       │   ├── LoginScreen.js        # Driver Auth & RBAC logic (v1.0)
 │       │   ├── RegisterScreen.js     # Strict Validation & Forced DRIVER Role (v1.1)
-│       │   └── HomeScreen.js         # Driver Dashboard, Push Sync & Wake-up Logic (v1.5)
+│       │   └── HomeScreen.js         # Socket race condition fix (v1.8)
 │       └── utils/
 │           ├── socket.js             # Centralized WebSocket manager (v1.0)
 │           └── notifications.js      # Expo Push Token generator (v1.1)
@@ -313,6 +313,9 @@ _This section records changes made, reasons for modifications, and testing confi
 * **[Phase 6]**: Upgraded `backend/src/controllers/rideController.js` (v1.5) to include the Rider in the `acceptRide` database query, extracting their token and firing an Expo Push Notification when a driver accepts the ride.
 * **[Phase 6]**: Created `GET /api/rides/:id` endpoint in `backend/src/routes/rideRoutes.js` (v1.2) and `rideController.js` to allow mobile apps to fetch specific ride states.
 * **[Phase 6]**: Upgraded `user-app/src/screens/HomeScreen.js` (v2.2) to solve the "Missed Connection" backgrounding issue for Riders. Implemented `expo-notifications` tap listeners and a `syncRideStatus` polling function to safely pull accepted ride data and reconnect to the active Socket room when the app wakes up.
+* **[Phase 6]**: Updated `backend/src/index.js` (v1.6) Socket.io initialization with aggressive `pingTimeout` (10000ms) and `pingInterval` (5000ms) to attempt faster detection of dropped connections.
+* **[Phase 6]**: Upgraded `driver-app/src/screens/HomeScreen.js` (v1.8) to fix a React Native race condition where the socket connects before the `on('connect')` listener attaches, ensuring the driver's JWT is reliably emitted via `register_driver`.
+* **[Phase 6]**: *Note:* The "App Force Closed" auto-offline Neon DB sync is currently experiencing mobile OS background-kill limitations (Ghost Sockets). Debugging this specific edge-case is officially deferred to a later phase to prioritize core UI flow.
 
 ## 7. Rollback State
 

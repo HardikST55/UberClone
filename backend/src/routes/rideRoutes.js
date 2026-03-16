@@ -1,4 +1,4 @@
-// File: src/routes/rideRoutes.js | Version: v1.2 | Phase: 6
+// File: src/routes/rideRoutes.js | Version: v1.3 | Phase: 6
 // Description: Defines the API endpoints for ride management.
 
 const express = require("express");
@@ -8,6 +8,8 @@ const {
   getAvailableRides,
   acceptRide,
   getRideById,
+  cancelRide,
+  completeRide
 } = require("../controllers/rideController");
 
 const authMiddleware = require("../middleware/authMiddleware");
@@ -23,5 +25,11 @@ router.put("/:id/accept", authMiddleware, acceptRide);
 
 // Route: /api/rides/:id (Sync Ride State)
 router.get("/:id", authMiddleware, getRideById); // <-- NEW ROUTE ADDED
+
+// Route: /api/rides/:id/cancel (Driver)
+router.put('/:id/cancel', authMiddleware, cancelRide);
+
+// Route: /api/rides/:id/complete (Driver)
+router.put('/:id/complete', authMiddleware, completeRide);
 
 module.exports = router;

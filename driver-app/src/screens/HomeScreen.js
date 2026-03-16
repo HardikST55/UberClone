@@ -1,5 +1,5 @@
-// File: src/screens/HomeScreen.js | Version: v1.5 | Phase: 6
-// Description: Driver Dashboard with WebSockets, Live GPS, and Push Notification Sync.
+// File: src/screens/HomeScreen.js | Version: v1.8 | Phase: 6
+// Description: Driver Dashboard with Advanced Ride Lifecycle & Background Cleanup.
 
 import React, { useState, useEffect } from "react";
 import {
@@ -10,8 +10,8 @@ import {
   Platform,
   Dimensions,
   Alert,
+  Modal,
 } from "react-native";
-// 👇 Fixed: Using the modern SafeAreaView to prevent Expo warnings
 import { SafeAreaView } from "react-native-safe-area-context";
 import Map from "../components/Map";
 import { registerForPushNotificationsAsync } from "../utils/notifications";
@@ -19,30 +19,43 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { API_BASE_URL } from "../config/api";
 import socket from "../utils/socket";
 import * as Location from "expo-location";
-// 👇 Fixed: Added Expo Notifications to listen for physical taps
 import * as Notifications from "expo-notifications";
 
-export default function HomeScreen() {
+// --- OVERRIDE FOREGROUND NOTIFICATIONS (Point #4) ---
+// If the app is OPEN, do NOT show the physical drop-down banner.
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowAlert: false, // <-- Suppresses the banner in foreground
+    shouldPlaySound: true,
+    shouldSetBadge: false,
+  }),
+});
+
+export default function HomeScreen({ navigation }) {
   const [isOnline, setIsOnline] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+
   const [incomingRide, setIncomingRide] = useState(null);
-  const [driverLocation, setDriverLocation] = useState(null);
   const [activeRide, setActiveRide] = useState(null);
+  const [driverLocation, setDriverLocation] = useState(null);
   const [locationSubscription, setLocationSubscription] = useState(null);
+
+  // New State for Cancellation UI
+  const [showCancelMenu, setShowCancelMenu] = useState(false);
 
   const showAlert = (title, message) => {
     if (Platform.OS === "web") window.alert(`${title}\n\n${message}`);
     else Alert.alert(title, message);
   };
 
-  // --- 1. PUSH NOTIFICATION SETUP ---
+  // --- PUSH NOTIFICATION & WAKE-UP SETUP ---
   useEffect(() => {
     const setupNotifications = async () => {
       const token = await registerForPushNotificationsAsync();
       if (token) {
         try {
           const userToken = await AsyncStorage.getItem("driverToken");
-          const response = await fetch(`${API_BASE_URL}/auth/fcm-token`, {
+          await fetch(`${API_BASE_URL}/auth/fcm-token`, {
             method: "PUT",
             headers: {
               "Content-Type": "application/json",
@@ -50,67 +63,59 @@ export default function HomeScreen() {
             },
             body: JSON.stringify({ fcm_token: token }),
           });
-          if (!response.ok) {
-            console.error("❌ Backend rejected the token");
-          } else {
-            console.log("✅ Push token successfully saved to Neon DB!");
-          }
         } catch (err) {
-          console.error("❌ Failed to reach backend:", err);
+          console.error("❌ Failed to sync token");
         }
       }
     };
     setupNotifications();
   }, []);
 
-  // --- 2. FETCH MISSED RIDES (THE "WAKE UP" CALL) ---
   const fetchPendingRide = async () => {
     try {
       const token = await AsyncStorage.getItem("driverToken");
       const response = await fetch(`${API_BASE_URL}/rides/available`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-
       if (response.ok) {
         const rides = await response.json();
-        if (rides.length > 0) {
-          console.log("🔔 Found a missed ride request!");
-          setIncomingRide(rides[0]); // Show the popup for the first available ride
-        } else {
-          console.log("No pending rides found.");
-        }
+        if (rides.length > 0) setIncomingRide(rides[0]);
       }
     } catch (error) {
       console.error("Failed to fetch missed rides:", error);
     }
   };
 
-  // --- 3. NOTIFICATION TAP LISTENER ---
+  // --- NOTIFICATION LISTENERS (Background & Foreground) ---
   useEffect(() => {
-    // This fires ONLY when the user physically taps the banner
-    const subscription = Notifications.addNotificationResponseReceivedListener(
-      (response) => {
-        const data = response.notification.request.content.data;
-        console.log("👆 User tapped notification! Ride ID:", data?.rideId);
-
-        // The app woke up from a tap, fetch what we missed!
+    // 1. Fires when the user taps the notification banner (App was asleep)
+    const tapSubscription =
+      Notifications.addNotificationResponseReceivedListener((response) => {
+        console.log("👆 Notification tapped!");
         fetchPendingRide();
-      },
-    );
+      });
 
-    return () => subscription.remove();
+    // 2. Fires when a notification arrives while the app is OPEN (Foreground)
+    const foregroundSubscription =
+      Notifications.addNotificationReceivedListener((notification) => {
+        console.log("📥 Invisible Foreground Push Received! Triggering UI...");
+        // The push arrived silently. Let's force the app to fetch the ride and show the popup!
+        fetchPendingRide();
+      });
+
+    return () => {
+      tapSubscription.remove();
+      foregroundSubscription.remove();
+    };
   }, []);
 
-  // --- 4. SAFETY NET: Kill GPS if app is closed ---
+  // --- LOCATION & SOCKET SETUP ---
   useEffect(() => {
     return () => {
-      if (locationSubscription) {
-        locationSubscription.remove();
-      }
+      if (locationSubscription) locationSubscription.remove();
     };
   }, [locationSubscription]);
 
-  // --- 5. INITIAL DRIVER LOCATION ---
   useEffect(() => {
     (async () => {
       let { status } = await Location.requestForegroundPermissionsAsync();
@@ -123,31 +128,74 @@ export default function HomeScreen() {
     })();
   }, []);
 
-  // --- 6. SOCKET LISTENER (For when app is open) ---
+  // --- SOCKET LISTENERS & REGISTRATION ---
   useEffect(() => {
     if (!socket) return;
-    const handleNewRide = (rideData) => {
-      console.log("🔔 INCOMING RIDE REQUEST VIA SOCKET:", rideData);
-      setIncomingRide(rideData);
+
+    const handleConnect = async () => {
+      console.log("✅ Socket Connected! Registering with backend...");
+      const token = await AsyncStorage.getItem("driverToken");
+      if (token) {
+        socket.emit("register_driver", token);
+      }
     };
+
+    const handleNewRide = (rideData) => setIncomingRide(rideData);
+
+    socket.on("connect", handleConnect);
     socket.on("new_ride_request", handleNewRide);
+
+    // SAFETY NET: If the socket auto-connected before this listener was attached,
+    // manually trigger the registration right now!
+    if (socket.connected) {
+      handleConnect();
+    }
+
     return () => {
+      socket.off("connect", handleConnect);
       socket.off("new_ride_request", handleNewRide);
     };
   }, []);
 
-  // --- 7. TOGGLE ONLINE STATUS ---
+  // --- LOGOUT LOGIC (Point #1) ---
+  const handleLogout = async () => {
+    try {
+      const token = await AsyncStorage.getItem("driverToken");
+      if (token && isOnline) {
+        // Force offline in DB before leaving
+        await fetch(`${API_BASE_URL}/drivers/status`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ is_online: false }),
+        });
+      }
+    } catch (e) {
+      console.error(e);
+    }
+
+    socket.disconnect();
+    if (locationSubscription) locationSubscription.remove();
+    await AsyncStorage.removeItem("driverToken");
+
+    // Redirect to Login Screen
+    if (navigation) {
+      navigation.replace("Login");
+    } else {
+      showAlert("Logged Out", "Please restart the app.");
+    }
+  };
+
+  // --- TOGGLE ONLINE STATUS ---
   const toggleOnlineStatus = async () => {
     setIsLoading(true);
     const newStatus = !isOnline;
 
     try {
       const token = await AsyncStorage.getItem("driverToken");
-      if (!token) {
-        showAlert("Auth Error", "Please log in again.");
-        setIsLoading(false);
-        return;
-      }
+      if (!token) return showAlert("Auth Error", "Please log in again.");
 
       const response = await fetch(`${API_BASE_URL}/drivers/status`, {
         method: "PUT",
@@ -165,8 +213,7 @@ export default function HomeScreen() {
 
         if (data.is_online) {
           socket.connect();
-          console.log("📡 Socket connected: Listening for rides...");
-          // 🚨 WAKE UP CHECK: Check if a ride came in right before we went online
+          // Registration is now safely handled by the socket 'connect' listener above!
           fetchPendingRide();
         } else {
           socket.disconnect();
@@ -177,20 +224,18 @@ export default function HomeScreen() {
           }
           setActiveRide(null);
           setDriverLocation(null);
-          console.log("🔌 Socket disconnected.");
         }
       } else {
-        showAlert("Update Failed", data.message || "Could not update status.");
+        showAlert("Update Failed", data.message);
       }
     } catch (error) {
-      console.error("Status Toggle Error:", error);
       showAlert("Network Error", "Could not reach the server.");
     } finally {
       setIsLoading(false);
     }
   };
 
-  // --- 8. ACCEPT RIDE ---
+  // --- ACCEPT RIDE ---
   const acceptRide = async () => {
     setIsLoading(true);
     try {
@@ -208,50 +253,101 @@ export default function HomeScreen() {
       const data = await response.json();
 
       if (response.ok) {
-        showAlert("Ride Accepted!", "Starting GPS tracking...");
         setActiveRide(incomingRide);
         setIncomingRide(null);
-
         socket.emit("ride_accepted", {
           rideId: incomingRide.id,
           driverId: data.ride.driver_id,
         });
 
         let { status } = await Location.requestForegroundPermissionsAsync();
-        if (status !== "granted") {
-          showAlert("Permission Denied", "We need your location to route you!");
-          setIsLoading(false);
-          return;
+        if (status === "granted") {
+          const sub = await Location.watchPositionAsync(
+            { accuracy: Location.Accuracy.High, distanceInterval: 10 },
+            (location) => {
+              const { latitude, longitude } = location.coords;
+              setDriverLocation({ lat: latitude, lng: longitude });
+              socket.emit("update_location", {
+                rideId: incomingRide.id,
+                latitude,
+                longitude,
+              });
+            },
+          );
+          setLocationSubscription(sub);
         }
-
-        const sub = await Location.watchPositionAsync(
-          { accuracy: Location.Accuracy.High, distanceInterval: 10 },
-          (location) => {
-            const { latitude, longitude } = location.coords;
-            setDriverLocation({ lat: latitude, lng: longitude });
-            socket.emit("update_location", {
-              rideId: incomingRide.id,
-              latitude: latitude,
-              longitude: longitude,
-            });
-          },
-        );
-        setLocationSubscription(sub);
-      } else {
-        showAlert("Acceptance Failed", data.message);
-        setIncomingRide(null);
       }
     } catch (error) {
-      console.error("Accept Ride Error:", error);
       showAlert("Network Error", "Could not reach the server.");
     } finally {
       setIsLoading(false);
     }
   };
 
-  const declineRide = () => {
-    console.log("Ride Declined.");
-    setIncomingRide(null);
+  // --- CANCEL RIDE (Point #2) ---
+  const handleCancelRide = async (reason) => {
+    setShowCancelMenu(false);
+    setIsLoading(true);
+    try {
+      const token = await AsyncStorage.getItem("driverToken");
+      const response = await fetch(
+        `${API_BASE_URL}/rides/${activeRide.id}/cancel`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ reason }),
+        },
+      );
+
+      if (response.ok) {
+        setActiveRide(null); // Clear the active ride UI
+        if (locationSubscription) {
+          locationSubscription.remove();
+          setLocationSubscription(null);
+        }
+        showAlert("Ride Cancelled", "Going back to searching for new rides.");
+      } else {
+        showAlert("Error", "Could not cancel ride.");
+      }
+    } catch (error) {
+      console.error(error);
+    }
+    setIsLoading(false);
+  };
+
+  // --- COMPLETE RIDE (Point #5) ---
+  const handleCompleteRide = async () => {
+    setIsLoading(true);
+    try {
+      const token = await AsyncStorage.getItem("driverToken");
+      const response = await fetch(
+        `${API_BASE_URL}/rides/${activeRide.id}/complete`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+        },
+      );
+
+      if (response.ok) {
+        setActiveRide(null); // Clear active ride UI
+        if (locationSubscription) {
+          locationSubscription.remove();
+          setLocationSubscription(null);
+        }
+        showAlert("Ride Completed!", "Great job! Searching for new rides...");
+      } else {
+        showAlert("Error", "Could not complete ride.");
+      }
+    } catch (error) {
+      console.error(error);
+    }
+    setIsLoading(false);
   };
 
   return (
@@ -270,35 +366,69 @@ export default function HomeScreen() {
         />
       </View>
 
+      {/* HEADER WITH LOGOUT */}
       <SafeAreaView style={styles.headerContainer} edges={["top"]}>
-        <View style={styles.header}>
-          <Text style={styles.headerText}>
-            Status:{" "}
-            <Text style={{ color: isOnline ? "#059669" : "#EF4444" }}>
-              {isOnline ? "ONLINE" : "OFFLINE"}
+        <View style={styles.headerRow}>
+          <View style={styles.headerStatus}>
+            <Text style={styles.headerText}>
+              Status:{" "}
+              <Text style={{ color: isOnline ? "#059669" : "#EF4444" }}>
+                {isOnline ? "ONLINE" : "OFFLINE"}
+              </Text>
             </Text>
-          </Text>
+          </View>
+          <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
+            <Text style={styles.logoutText}>Logout</Text>
+          </TouchableOpacity>
         </View>
       </SafeAreaView>
 
-      {/* INCOMING RIDE OVERLAY */}
-      {incomingRide && (
+      {/* CANCELLATION MODAL */}
+      <Modal transparent={true} visible={showCancelMenu} animationType="fade">
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalBox}>
+            <Text style={styles.modalTitle}>Cancel Ride</Text>
+            <Text style={styles.modalSub}>Please select a reason:</Text>
+
+            <TouchableOpacity
+              style={styles.modalOption}
+              onPress={() => handleCancelRide("test")}
+            >
+              <Text style={styles.modalOptionText}>Test</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.modalOption}
+              onPress={() => handleCancelRide("develop")}
+            >
+              <Text style={styles.modalOptionText}>Develop</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.modalOption, styles.modalCloseBtn]}
+              onPress={() => setShowCancelMenu(false)}
+            >
+              <Text style={[styles.modalOptionText, { color: "#000" }]}>
+                Go Back
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* INCOMING RIDE RINGING OVERLAY */}
+      {incomingRide && !activeRide && (
         <View style={styles.incomingContainer}>
           <Text style={styles.incomingTitle}>🚨 NEW RIDE REQUEST 🚨</Text>
           <Text style={styles.rideDetail}>
-            Fare Estimate:{" "}
+            Est. Fare:{" "}
             <Text style={{ fontWeight: "bold", color: "#059669" }}>
               ${incomingRide.fare_amount || "15.00"}
             </Text>
           </Text>
-          <Text style={styles.rideDetail}>
-            Pickup Lat: {incomingRide.pickup_lat?.toString().substring(0, 7)}...
-          </Text>
-
           <View style={styles.actionRow}>
             <TouchableOpacity
               style={[styles.actionButton, styles.declineButton]}
-              onPress={declineRide}
+              onPress={() => setIncomingRide(null)}
             >
               <Text style={styles.actionText}>DECLINE</Text>
             </TouchableOpacity>
@@ -312,27 +442,50 @@ export default function HomeScreen() {
         </View>
       )}
 
-      {/* Bottom Control Panel */}
+      {/* BOTTOM PANEL (DYNAMIC BASED ON STATE) */}
       <View style={styles.bottomPanel}>
-        <Text style={styles.statusMessage}>
-          {isOnline
-            ? "Waiting for ride requests..."
-            : "You are currently offline."}
-        </Text>
-
-        <TouchableOpacity
-          disabled={isLoading || incomingRide !== null}
-          style={[
-            styles.toggleButton,
-            isOnline ? styles.offlineButton : styles.onlineButton,
-            (isLoading || incomingRide) && { opacity: 0.5 },
-          ]}
-          onPress={toggleOnlineStatus}
-        >
-          <Text style={styles.toggleButtonText}>
-            {isOnline ? "GO OFFLINE" : "GO ONLINE"}
-          </Text>
-        </TouchableOpacity>
+        {activeRide ? (
+          // --- UI FOR ACTIVE RIDE ---
+          <View style={{ width: "100%" }}>
+            <Text style={styles.statusMessage}>Ride in progress...</Text>
+            <View style={styles.actionRow}>
+              <TouchableOpacity
+                style={[styles.actionButton, styles.declineButton]}
+                onPress={() => setShowCancelMenu(true)}
+              >
+                <Text style={styles.actionText}>CANCEL RIDE</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.actionButton, { backgroundColor: "#2563EB" }]}
+                onPress={handleCompleteRide}
+              >
+                <Text style={styles.actionText}>COMPLETE RIDE</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        ) : (
+          // --- UI FOR ONLINE/OFFLINE WAITING ---
+          <View style={{ width: "100%", alignItems: "center" }}>
+            <Text style={styles.statusMessage}>
+              {isOnline
+                ? "Searching for new rides..."
+                : "You are currently offline."}
+            </Text>
+            <TouchableOpacity
+              disabled={isLoading || incomingRide !== null}
+              style={[
+                styles.toggleButton,
+                isOnline ? styles.offlineButton : styles.onlineButton,
+                (isLoading || incomingRide) && { opacity: 0.5 },
+              ]}
+              onPress={toggleOnlineStatus}
+            >
+              <Text style={styles.toggleButtonText}>
+                {isOnline ? "GO OFFLINE" : "GO ONLINE"}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        )}
       </View>
     </View>
   );
@@ -349,22 +502,34 @@ const styles = StyleSheet.create({
     position: "absolute",
     width: "100%",
     zIndex: 10,
-    alignItems: "center",
-    // Handled by safe-area-context now, padding removed
+    paddingHorizontal: 20,
   },
-  header: {
+  headerRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginTop: 10,
+  },
+  headerStatus: {
     backgroundColor: "#fff",
     paddingVertical: 10,
     paddingHorizontal: 20,
     borderRadius: 20,
+    elevation: 5,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 5,
-    elevation: 5,
-    marginTop: 10,
   },
   headerText: { fontSize: 16, fontWeight: "bold" },
+  logoutBtn: {
+    backgroundColor: "#1F2937",
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    borderRadius: 20,
+    elevation: 5,
+  },
+  logoutText: { color: "#fff", fontWeight: "bold" },
   bottomPanel: {
     position: "absolute",
     bottom: 0,
@@ -381,7 +546,12 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     alignItems: "center",
   },
-  statusMessage: { fontSize: 16, color: "#666", marginBottom: 15 },
+  statusMessage: {
+    fontSize: 16,
+    color: "#666",
+    marginBottom: 15,
+    textAlign: "center",
+  },
   toggleButton: {
     width: "100%",
     padding: 18,
@@ -406,10 +576,6 @@ const styles = StyleSheet.create({
     borderRadius: 15,
     zIndex: 30,
     elevation: 30,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 5 },
-    shadowOpacity: 0.3,
-    shadowRadius: 10,
     borderWidth: 2,
     borderColor: "#059669",
   },
@@ -418,7 +584,6 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     textAlign: "center",
     marginBottom: 15,
-    color: "#000",
   },
   rideDetail: {
     fontSize: 16,
@@ -429,7 +594,8 @@ const styles = StyleSheet.create({
   actionRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    marginTop: 20,
+    marginTop: 10,
+    width: "100%",
   },
   actionButton: {
     flex: 1,
@@ -440,5 +606,32 @@ const styles = StyleSheet.create({
   },
   declineButton: { backgroundColor: "#EF4444" },
   acceptButton: { backgroundColor: "#059669" },
-  actionText: { color: "#fff", fontWeight: "bold", fontSize: 16 },
+  actionText: { color: "#fff", fontWeight: "bold", fontSize: 14 },
+
+  // Modal Styles
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  modalBox: {
+    width: "80%",
+    backgroundColor: "#fff",
+    padding: 20,
+    borderRadius: 15,
+    alignItems: "center",
+  },
+  modalTitle: { fontSize: 20, fontWeight: "bold", marginBottom: 10 },
+  modalSub: { fontSize: 14, color: "#666", marginBottom: 20 },
+  modalOption: {
+    width: "100%",
+    padding: 15,
+    backgroundColor: "#EF4444",
+    borderRadius: 8,
+    marginBottom: 10,
+    alignItems: "center",
+  },
+  modalOptionText: { color: "#fff", fontWeight: "bold", fontSize: 16 },
+  modalCloseBtn: { backgroundColor: "#E5E7EB" },
 });

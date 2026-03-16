@@ -1,4 +1,4 @@
-// File: src/controllers/rideController.js | Version: v1.5 | Phase: 6
+// File: src/controllers/rideController.js | Version: v1.6 | Phase: 6
 // Description: Handles ride creation, acceptance, and updates.
 
 const prisma = require("../config/prisma");
@@ -258,5 +258,90 @@ exports.getRideById = async (req, res) => {
   } catch (error) {
     console.error("Get Ride By Id Error:", error);
     res.status(500).json({ message: "Server error fetching ride." });
+  }
+};
+
+// @route   PUT /api/rides/:id/cancel
+// @desc    Driver or Rider cancels the ride
+// @access  Private
+exports.cancelRide = async (req, res) => {
+  try {
+    const rideId = BigInt(req.params.id);
+    const { reason } = req.body; // e.g., 'test' or 'develop'
+
+    const updatedRide = await prisma.ride.update({
+      where: { id: rideId },
+      data: { status: "CANCELLED" },
+      include: { rider: true },
+    });
+
+    // 1. Broadcast cancellation via WebSockets
+    const io = req.app.get("io");
+    if (io) {
+      io.emit("ride_cancelled", { rideId: updatedRide.id.toString(), reason });
+    }
+
+    // 2. Send Push Notification to Rider
+    const riderToken = updatedRide.rider?.fcm_token;
+    if (riderToken && Expo.isExpoPushToken(riderToken)) {
+      await expo.sendPushNotificationsAsync([
+        {
+          to: riderToken,
+          sound: "default",
+          title: "🚫 Ride Cancelled",
+          body: `The driver cancelled the ride. Reason: ${reason || "Not specified"}`,
+          data: { rideId: updatedRide.id.toString(), status: "CANCELLED" },
+        },
+      ]);
+    }
+
+    res.status(200).json({ message: "Ride cancelled successfully" });
+  } catch (error) {
+    console.error("Cancel Ride Error:", error);
+    res.status(500).json({ message: "Server error cancelling ride." });
+  }
+};
+
+// @route   PUT /api/rides/:id/complete
+// @desc    Driver completes the ride
+// @access  Private (Driver only)
+exports.completeRide = async (req, res) => {
+  try {
+    if (req.user.role !== "DRIVER") {
+      return res.status(403).json({ message: "Access denied. Drivers only." });
+    }
+
+    const rideId = BigInt(req.params.id);
+
+    const updatedRide = await prisma.ride.update({
+      where: { id: rideId },
+      data: { status: "COMPLETED" },
+      include: { rider: true },
+    });
+
+    // 1. Broadcast completion via WebSockets
+    const io = req.app.get("io");
+    if (io) {
+      io.emit("ride_completed", { rideId: updatedRide.id.toString() });
+    }
+
+    // 2. Send Push Notification to Rider
+    const riderToken = updatedRide.rider?.fcm_token;
+    if (riderToken && Expo.isExpoPushToken(riderToken)) {
+      await expo.sendPushNotificationsAsync([
+        {
+          to: riderToken,
+          sound: "default",
+          title: "🏁 Ride Completed!",
+          body: `You have arrived at your destination.`,
+          data: { rideId: updatedRide.id.toString(), status: "COMPLETED" },
+        },
+      ]);
+    }
+
+    res.status(200).json({ message: "Ride completed successfully" });
+  } catch (error) {
+    console.error("Complete Ride Error:", error);
+    res.status(500).json({ message: "Server error completing ride." });
   }
 };
