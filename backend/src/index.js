@@ -16,6 +16,7 @@ const authRoutes = require("./routes/authRoutes");
 const rideRoutes = require("./routes/rideRoutes");
 const driverRoutes = require("./routes/driverRoutes");
 const adminRoutes = require("./routes/adminRoutes");
+const userRoutes = require("./routes/userRoutes");
 
 // Import Socket Handler
 const socketHandler = require("./sockets/socketHandler");
@@ -44,6 +45,7 @@ app.use(express.json()); // Parses incoming JSON requests
 // --- ROUTES ---
 app.use("/api/auth", authRoutes);
 app.use("/api/rides", rideRoutes);
+app.use("/api/users", userRoutes);
 app.use("/api/drivers", driverRoutes);
 app.use("/api/admin", adminRoutes);
 

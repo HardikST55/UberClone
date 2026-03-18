@@ -389,3 +389,33 @@ exports.startRide = async (req, res) => {
     res.status(500).json({ message: "Server error starting ride." });
   }
 };
+
+// @route   GET /api/rides/history
+// @desc    Get ride history for the logged-in rider
+// @access  Private
+exports.getRiderHistory = async (req, res) => {
+  try {
+    const riderId = BigInt(req.user.userId || req.user.id);
+    const rides = await prisma.ride.findMany({
+      where: { rider_id: riderId },
+      orderBy: { requested_at: "desc" },
+      include: {
+        driver: {
+          include: { user: { select: { first_name: true, last_name: true } } },
+        },
+      },
+    });
+
+    const formattedRides = rides.map((ride) => ({
+      ...ride,
+      id: ride.id.toString(),
+      rider_id: ride.rider_id.toString(),
+      driver_id: ride.driver_id ? ride.driver_id.toString() : null,
+    }));
+
+    res.status(200).json(formattedRides);
+  } catch (error) {
+    console.error("Get History Error:", error);
+    res.status(500).json({ message: "Server error fetching ride history." });
+  }
+};

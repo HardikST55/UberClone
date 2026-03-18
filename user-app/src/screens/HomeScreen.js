@@ -1,5 +1,5 @@
-// File: src/screens/HomeScreen.js | Version: v2.3 | Phase: 6
-// Description: Robust WebSocket integration with REAL Live GPS and Wake-up Sync for the Rider.
+// File: src/screens/HomeScreen.js | Version: v2.5 | Phase: 6
+// Description: Robust WebSocket integration with REAL Live GPS, Wake-up Sync, Settings, and Logout capabilities.
 
 import React, { useState, useEffect } from "react";
 import {
@@ -19,9 +19,10 @@ import LocationSearch from "../components/LocationSearch";
 import { API_BASE_URL } from "../config/api";
 import { socket } from "../utils/socket";
 import * as Location from "expo-location";
-import * as Notifications from "expo-notifications"; // <-- ADDED: Listen for taps!
+import * as Notifications from "expo-notifications";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-export default function HomeScreen() {
+export default function HomeScreen({ navigation }) {
   const [destination, setDestination] = useState(null);
   const [currentLocation, setCurrentLocation] = useState(null);
 
@@ -29,11 +30,9 @@ export default function HomeScreen() {
   const [driverLocation, setDriverLocation] = useState(null);
   const [currentRideId, setCurrentRideId] = useState(null);
 
-  // --- NEW: Cancellation UI State ---
   const [showCancelMenu, setShowCancelMenu] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
-  // --- NEW: Helper to reset the screen after ride ends ---
   const resetRideState = () => {
     setRideStatus(null);
     setCurrentRideId(null);
@@ -50,6 +49,24 @@ export default function HomeScreen() {
     }
   };
 
+  // --- NEW: WEB-SAFE LOGOUT & SOCKET CLEANUP ---
+  const handleLogout = async () => {
+    const performLogout = async () => {
+      socket.disconnect(); // Prevent ghost connections
+      await AsyncStorage.removeItem("userToken");
+      navigation.replace("Login");
+    };
+
+    if (Platform.OS === "web") {
+      if (window.confirm("Are you sure you want to log out?")) performLogout();
+    } else {
+      Alert.alert("Logout", "Are you sure you want to log out?", [
+        { text: "Cancel", style: "cancel" },
+        { text: "Logout", style: "destructive", onPress: performLogout },
+      ]);
+    }
+  };
+
   // --- 1. PUSH NOTIFICATION SETUP ---
   useEffect(() => {
     const setupNotifications = async () => {
@@ -57,7 +74,7 @@ export default function HomeScreen() {
       if (token) {
         try {
           const userToken = await AsyncStorage.getItem("userToken");
-          const response = await fetch(`${API_BASE_URL}/auth/fcm-token`, {
+          await fetch(`${API_BASE_URL}/auth/fcm-token`, {
             method: "PUT",
             headers: {
               "Content-Type": "application/json",
@@ -84,11 +101,8 @@ export default function HomeScreen() {
       if (response.ok) {
         const ride = await response.json();
         if (ride.status === "ACCEPTED") {
-          console.log("🔔 Woke up and found ride was ACCEPTED!");
           setRideStatus("ACCEPTED");
           setCurrentRideId(ride.id);
-
-          // Re-join the socket room just in case we disconnected while asleep!
           socket.connect();
           socket.emit("join_ride", ride.id);
         }
@@ -103,14 +117,9 @@ export default function HomeScreen() {
     const subscription = Notifications.addNotificationResponseReceivedListener(
       (response) => {
         const data = response.notification.request.content.data;
-        console.log("👆 Rider tapped notification! Ride ID:", data?.rideId);
-
-        if (data?.rideId) {
-          syncRideStatus(data.rideId);
-        }
+        if (data?.rideId) syncRideStatus(data.rideId);
       },
     );
-
     return () => subscription.remove();
   }, []);
 
@@ -135,26 +144,18 @@ export default function HomeScreen() {
 
   // --- 5. SOCKET LISTENERS ---
   useEffect(() => {
-    socket.on("connect", () =>
-      console.log("✅ Socket Connected! ID:", socket.id),
-    );
-
-    socket.on("ride_accepted", (data) => {
-      console.log("🎉 Driver Accepted! Data:", data);
+    socket.on("connect", () => console.log("✅ Socket Connected!"));
+    socket.on("ride_accepted", () => {
       setRideStatus("ACCEPTED");
       showAlert("Driver Found!", "Your driver is en route to your location.");
     });
-
     socket.on("driver_location_updated", (data) => {
       setDriverLocation({ lat: data.latitude, lng: data.longitude });
     });
-
-    // 👇 NEW LISTENERS FOR FULL LIFECYCLE
-    socket.on("ride_started", (data) => {
+    socket.on("ride_started", () => {
       setRideStatus("STARTED");
       showAlert("You're in!", "Heading to your destination.");
     });
-
     socket.on("ride_cancelled", (data) => {
       resetRideState();
       showAlert(
@@ -162,8 +163,7 @@ export default function HomeScreen() {
         `The driver cancelled the ride. Reason: ${data.reason}`,
       );
     });
-
-    socket.on("ride_completed", (data) => {
+    socket.on("ride_completed", () => {
       resetRideState();
       showAlert("Arrived!", "You have reached your destination.");
     });
@@ -181,13 +181,13 @@ export default function HomeScreen() {
   // --- REQUEST RIDE ---
   const handleRequestRide = async () => {
     if (!destination || !currentLocation) return;
-
     try {
       const token = await AsyncStorage.getItem("userToken");
-      if (!token) {
-        showAlert("Authentication Error", "Please log in to request a ride.");
-        return;
-      }
+      if (!token)
+        return showAlert(
+          "Authentication Error",
+          "Please log in to request a ride.",
+        );
 
       const response = await fetch(`${API_BASE_URL}/rides/request`, {
         method: "POST",
@@ -204,13 +204,11 @@ export default function HomeScreen() {
       });
 
       const data = await response.json();
-
       if (response.ok) {
         setDestination(null);
         setRideStatus("SEARCHING");
         const stringRoomId = String(data.ride.id);
         setCurrentRideId(stringRoomId);
-
         socket.connect();
         socket.emit("join_ride", stringRoomId);
       } else {
@@ -220,7 +218,6 @@ export default function HomeScreen() {
         );
       }
     } catch (error) {
-      console.error("Ride Request Error:", error);
       showAlert("Network Error", "Could not connect to the backend server.");
     }
   };
@@ -260,6 +257,22 @@ export default function HomeScreen() {
       {!rideStatus && (
         <LocationSearch onLocationSelect={(loc) => setDestination(loc)} />
       )}
+
+      {/* --- NEW: DRIVER-APP STYLE TOP HEADER --- */}
+      <SafeAreaView style={styles.headerContainer} pointerEvents="box-none">
+        <View style={styles.headerRow}>
+          <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
+            <Text style={styles.logoutText}>Logout</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.settingsButton}
+            onPress={() => navigation.navigate("Settings")}
+          >
+            <Text style={styles.settingsIcon}>⚙️</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
 
       <View style={styles.mapWrapper}>
         <Map driverLocation={driverLocation} pickupLocation={currentLocation} />
@@ -329,7 +342,6 @@ export default function HomeScreen() {
             </Text>
           )}
 
-          {/* Show Cancel Button ONLY during Searching or Accepted */}
           {(rideStatus === "SEARCHING" || rideStatus === "ACCEPTED") && (
             <TouchableOpacity
               style={[
@@ -424,4 +436,42 @@ const styles = StyleSheet.create({
   },
   modalOptionText: { color: "#fff", fontWeight: "bold", fontSize: 16 },
   modalCloseBtn: { backgroundColor: "#E5E7EB" },
+
+  // --- NEW: Header Styles ---
+  headerContainer: {
+    position: "absolute",
+    top: 0,
+    width: "100%",
+    zIndex: 10,
+    paddingHorizontal: 20,
+    paddingTop: Platform.OS === "android" ? 40 : 10,
+  },
+  headerRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  logoutBtn: {
+    backgroundColor: "#1F2937",
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    borderRadius: 20,
+    elevation: 5,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 5,
+  },
+  logoutText: { color: "#fff", fontWeight: "bold" },
+  settingsButton: {
+    backgroundColor: "#fff",
+    padding: 12,
+    borderRadius: 30,
+    elevation: 5,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 5,
+  },
+  settingsIcon: { fontSize: 24 },
 });

@@ -92,18 +92,20 @@ UberClone/
 │       ├── controllers/
 │       │   ├── adminController.js    # Secure CRUD, Middle Name & Ascending Sort (v1.4)
 │       │   ├── authController.js     # Auth logic & FCM Token saving (v1.5)
-│       │   ├── rideController.js     # Added startRide endpoint (v1.7)
+│       │   ├── userController.js     # User profile fetching and updating (v1.0)
+│       │   ├── rideController.js     # Added getRiderHistory endpoint (v1.7)
 │       │   └── driverController.js   # Driver status & Prisma upserts (v1.1)
 │       ├── middleware/
 │       │   └── authMiddleware.js     # JWT verification (v1.0)
 │       ├── routes/
 │       │   ├── adminRoutes.js        # Added POST/PUT/DELETE mutation endpoints (v1.2)
 │       │   ├── authRoutes.js         # Added Driver Lazy-Loading & Sequence Resets (v1.5)
-│       │   ├── rideRoutes.js         # Added /api/rides/:id/start (v1.4)
+│       │   ├── userRoutes.js         # User profile routes (v1.0)
+│       │   ├── rideRoutes.js         # Added /history route (v1.4)
 │       │   └── driverRoutes.js       # Swapped upsert to update to stop ID inflation (v1.2)
 │       ├── sockets/
 │       │   └── socketHandler.js      # Added secure JWT Auto-Offline cleanup (v1.3)
-│       └── index.js                  # Updated with aggressive socket timeouts (v1.6)
+│       └── index.js                  # Mounted /api/users route (v1.6)
 ├── driver-app/                       # React Native App (Expo) for Drivers
 │   ├── App.js                        # Main app component with Navigation (v1.1)
 │   ├── app.json                      # Added EAS projectId configuration
@@ -121,7 +123,7 @@ UberClone/
 │           ├── socket.js             # Centralized WebSocket manager (v1.0)
 │           └── notifications.js      # Expo Push Token generator (v1.1)
 ├── user-app/                         # React Native App (Expo) for Riders
-│   ├──App.js                         # Main app component with Navigation (v1.0)
+│   ├──App.js                         # Added new screens, hid default headers (v1.2)
 │   ├── app.json                      # Added EAS projectId configuration
 │   ├── package.json
 │   └── src/
@@ -135,7 +137,10 @@ UberClone/
 │       ├── screens/
 │       │   ├── LoginScreen.js        # UI & API Integration (v1.3 - Driver RBAC Block)
 │       │   ├── RegisterScreen.js     # UI & API Integration (v1.5 - Strict Regex Validation)
-│       │   └── HomeScreen.js         # Full Lifecycle Sync & Rider Cancellation UI (v2.3)
+│       │   ├── SettingsScreen.js     # Settings menu & Socket cleanup (v1.1)
+│       │   ├── ProfileScreen.js      # Profile editing UI & API integration (v1.0)
+│       │   ├── RideHistoryScreen.js  # Historic rides list with status coloring (v1.0)
+│       │   └── HomeScreen.js         # Added Custom Top Header & Web-Safe Logout (v2.5)
 │       └── utils/
 │           ├── notifications.js      # Expo Push Token generator (v1.0)
 │           └── socket.js             # Centralized WebSocket manager (v1.0)
@@ -326,6 +331,10 @@ _This section records changes made, reasons for modifications, and testing confi
 * **[Phase 6]**: Modified all `adminController.js` GET queries to explicitly use `orderBy: { id: "asc" }`, resolving the default descending order behavior. Added `middle_name` to all Prisma selection payloads.
 * **[Phase 6]**: Overhauled `admin-panel/src/pages/Dashboard.jsx` (v2.3) into a fully functional CRM. Built a universal text Search Engine and dynamic column Sorting logic (Ascending/Descending toggles).
 * **[Phase 6]**: Built Tailwind CSS glassmorphism Modals in `Dashboard.jsx` for Editing and Creating users. Implemented robust form handling featuring optional `middle_name` inputs, required field indicators (`*`), and a dedicated Country Code selector that automatically merges with the phone number payload.
+* **[Phase 6]**: Discovered a PostgreSQL "Sequence Exhaustion" bug where Driver IDs were inflating due to `upsert` logic. Upgraded `driverController.js` (v1.2) to use a strict `update` command, bypassing the hidden sequence generator.
+* **[Phase 6]**: Implemented a "Lazy-Loading" architecture for Driver profiles to prevent database bloat. Upgraded `authController.js` (v1.5) to intercept initial driver logins, automatically executing a `setval` raw SQL sequence reset and generating a `drivers` table record on the fly.
+* **[Phase 6]**: Upgraded `admin-panel/src/pages/Dashboard.jsx` (v2.4) to include a "Create User" workflow. Implemented form validation for `middle_name` (optional) and strict Country Code parsing (+91, +1, etc.) for phone numbers.
+* **[Phase 6]**: Resolved a Lexical Sorting bug in the Admin Panel tables where string-based IDs sorted alphabetically (e.g., 1, 103, 2). Updated the `getProcessedData` sorting engine to explicitly coerce `id` and `fare_amount` into Javascript `Number` types for mathematically accurate ascending/descending sorts.
 
 ## 7. Rollback State
 
