@@ -1,6 +1,6 @@
 # Uber Clone Project State
 
-**Last Updated:** Phase 6 - Driver-App and User-App UI/UX Update
+**Last Updated:** Phase 6 - Driver ID indexing solved
 **Current Phase:** Phase 6 - Integrations & Payments
 
 ## 1. Project Overview
@@ -74,7 +74,7 @@ UberClone/
 │       │   └── api.js                # Smart API config via window.location (v1.1)
 │       └── pages/
 │           ├── Login.jsx             # Secure Admin login with RBAC (v1.0)
-│           └── Dashboard.jsx         # Premium CRM with Search, Sort & CRUD (v2.3)
+│           └── Dashboard.jsx         # Premium CRM with Numeric Sort Fix & Create User (v2.4)
 ├── backend/                          # Node.js REST API
 │   ├── .env
 │   ├── package.json
@@ -98,9 +98,9 @@ UberClone/
 │       │   └── authMiddleware.js     # JWT verification (v1.0)
 │       ├── routes/
 │       │   ├── adminRoutes.js        # Added POST/PUT/DELETE mutation endpoints (v1.2)
-│       │   ├── authRoutes.js         # Auth endpoints including /fcm-token (v1.2)
+│       │   ├── authRoutes.js         # Added Driver Lazy-Loading & Sequence Resets (v1.5)
 │       │   ├── rideRoutes.js         # Added /api/rides/:id/start (v1.4)
-│       │   └── driverRoutes.js       # Driver endpoints (v1.0)
+│       │   └── driverRoutes.js       # Swapped upsert to update to stop ID inflation (v1.2)
 │       ├── sockets/
 │       │   └── socketHandler.js      # Added secure JWT Auto-Offline cleanup (v1.3)
 │       └── index.js                  # Updated with aggressive socket timeouts (v1.6)
@@ -320,6 +320,7 @@ _This section records changes made, reasons for modifications, and testing confi
 * **[Phase 6]**: Upgraded `driver-app/src/screens/HomeScreen.js` (v1.9) to split the active ride UI into phases (`ACCEPTED` vs `STARTED`), dynamically swapping the bottom panel action buttons from "PICKED UP" (orange) to "COMPLETE RIDE" (blue).
 * **[Phase 6]**: Overhauled `user-app/src/screens/HomeScreen.js` (v2.3) to react to all driver lifecycle events (`ride_accepted`, `ride_started`, `ride_completed`, `ride_cancelled`). Implemented a rider-side Cancellation Modal that allows the user to cancel the ride while searching or waiting for the driver.
 * **[Phase 6]**: Updated `user-app/src/components/LocationSearch.js` (v1.1) to use prime Ahmedabad, Gujarat locations (SG Highway, Vastrapur Lake, Manek Chowk, Science City) as the default search presets.
+* **[Phase 6]**: User-App and Driver-App UI/UX update using the tailwind css on hold for later until mentioned by the developer.
 * **[Phase 6]**: Upgraded `backend/src/controllers/adminController.js` (v1.4) and `adminRoutes.js` (v1.2) to support full CRUD operations. Added `POST /api/admin/users`, `PUT /api/admin/users/:id`, `DELETE /api/admin/users/:id`, and `DELETE /api/admin/rides/:id`.
 * **[Phase 6]**: Implemented `bcryptjs` in `adminController.js` to securely hash passwords for manually created users. Added automation to instantly scaffold a pending `drivers` table record whenever an admin creates a user with the `DRIVER` role.
 * **[Phase 6]**: Modified all `adminController.js` GET queries to explicitly use `orderBy: { id: "asc" }`, resolving the default descending order behavior. Added `middle_name` to all Prisma selection payloads.

@@ -1,4 +1,4 @@
-// File: src/pages/Dashboard.jsx | Version: v2.3 | Phase: 6
+// File: src/pages/Dashboard.jsx | Version: v2.4 | Phase: 6
 // Description: Admin Dashboard with Middle Name, Country Code UI, and Required Indicators.
 
 import React, { useState, useEffect } from "react";
@@ -255,6 +255,7 @@ export default function Dashboard() {
     return `${first} ${middle ? middle + " " : ""}${last}`;
   };
 
+  // --- NEW: Data Processing (Filter + Sort with Numeric Fix) ---
   const getProcessedData = () => {
     let data = [];
     if (activeTab === "users") data = [...users];
@@ -330,6 +331,14 @@ export default function Dashboard() {
       if (aVal == null) aVal = "";
       if (bVal == null) bVal = "";
 
+      // 🚨 THE FIX: Force IDs and Fares to sort as actual numbers, not strings!
+      if (sortConfig.key === "id" || sortConfig.key === "fare_amount") {
+        const numA = Number(aVal) || 0;
+        const numB = Number(bVal) || 0;
+        return sortConfig.direction === "asc" ? numA - numB : numB - numA;
+      }
+
+      // Standard String Sorting Fallback
       if (aVal < bVal) return sortConfig.direction === "asc" ? -1 : 1;
       if (aVal > bVal) return sortConfig.direction === "asc" ? 1 : -1;
       return 0;
