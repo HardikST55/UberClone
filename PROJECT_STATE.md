@@ -1,6 +1,6 @@
 # Uber Clone Project State
 
-**Last Updated:** Phase 6 - Driver ID indexing solved
+**Last Updated:** Phase 6 - User-App Settings
 **Current Phase:** Phase 6 - Integrations & Payments
 
 ## 1. Project Overview
@@ -335,6 +335,14 @@ _This section records changes made, reasons for modifications, and testing confi
 * **[Phase 6]**: Implemented a "Lazy-Loading" architecture for Driver profiles to prevent database bloat. Upgraded `authController.js` (v1.5) to intercept initial driver logins, automatically executing a `setval` raw SQL sequence reset and generating a `drivers` table record on the fly.
 * **[Phase 6]**: Upgraded `admin-panel/src/pages/Dashboard.jsx` (v2.4) to include a "Create User" workflow. Implemented form validation for `middle_name` (optional) and strict Country Code parsing (+91, +1, etc.) for phone numbers.
 * **[Phase 6]**: Resolved a Lexical Sorting bug in the Admin Panel tables where string-based IDs sorted alphabetically (e.g., 1, 103, 2). Updated the `getProcessedData` sorting engine to explicitly coerce `id` and `fare_amount` into Javascript `Number` types for mathematically accurate ascending/descending sorts.
+* **[Phase 6]**: Expanded backend API to support User Profile management. Created `userController.js` and `userRoutes.js` to handle `GET /api/users/profile` and `PUT /api/users/profile`.
+* **[Phase 6]**: Upgraded `rideController.js` (v1.7) to include `getRiderHistory`, fetching all past rides associated with the authenticated user, ordered by date descending.
+* **[Phase 6]**: Developed `ProfileScreen.js` (v1.0) and `RideHistoryScreen.js` (v1.0) in the User App to allow riders to update their personal details and review past trip fares/statuses.
+* **[Phase 6]**: Developed `SettingsScreen.js` (v1.1) in the User App to act as a navigation hub for profile management.
+* **[Phase 6]**: Upgraded `user-app/App.js` (v1.2) to register the new screens. Resolved a React Navigation UI bug by globally hiding the default header (`headerShown: false`) on the Home Screen to eliminate the automatic "Back" arrow.
+* **[Phase 6]**: Overhauled the top UI of `user-app/src/screens/HomeScreen.js` (v2.5) to match the Driver App, adding a custom floating header with dedicated "Logout" and "Settings" buttons.
+* **[Phase 6]**: Fixed a cross-platform compatibility bug where React Native's `Alert.alert` failed to trigger on Expo Web. Implemented a "Web-Safe" fallback using `window.confirm` for the Logout flow.
+* **[Phase 6]**: Hardened the Logout flow across the User App by explicitly calling `socket.disconnect()` before purging the `AsyncStorage` token, preventing ghost WebSocket connections from lingering on the server.
 
 ## 7. Rollback State
 
