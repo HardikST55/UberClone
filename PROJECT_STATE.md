@@ -1,6 +1,6 @@
 # Uber Clone Project State
 
-**Last Updated:** Phase 6 - User-App Settings
+**Last Updated:** Phase 6 - Driver-App Settings
 **Current Phase:** Phase 6 - Integrations & Payments
 
 ## 1. Project Overview
@@ -61,93 +61,99 @@ A ride-hailing platform consisting of a User App, Driver App, Backend API, and A
 
 UberClone/
 │
-├── PROJECT_STATE.md                  # Current file
-├── admin-panel/                      # React.js Web Dashboard (Vite)
-│    ├── package.json
-│    ├── tailwind.config.js           # Tailwind v3 Configuration
-│    ├── postcss.config.js            # PostCSS Configuration
-│    └── src/
-│       ├── App.jsx                   # Main router and route guards (v1.1)
-│       ├── main.jsx                  # React entry point
-│       ├── index.css                 # Global styles & Tailwind directives
-│       ├── config/
-│       │   └── api.js                # Smart API config via window.location (v1.1)
-│       └── pages/
-│           ├── Login.jsx             # Secure Admin login with RBAC (v1.0)
-│           └── Dashboard.jsx         # Premium CRM with Numeric Sort Fix & Create User (v2.4)
-├── backend/                          # Node.js REST API
-│   ├── .env
-│   ├── package.json
-│   ├── prisma.config.ts              # Prisma configuration
-│   ├── prisma/
-│   │   ├── schema.prisma             # Database schema definition (Updated with fcm_token)
-│   │   └── migrations/               # SQL migration history
-│   ├── public/
-│   │   └── index.html                # Mock Driver Simulator for socket testing
-│   └── src/
-│       ├── config/
-│       │   ├── firebase.js           # Firebase Admin SDK initialization (v1.0)
-│       │   ├── firebase-service-account.json # Private Key (GIT IGNORED)
-│       │   └── prisma.js             # Prisma client (v1.1)
-│       ├── controllers/
-│       │   ├── adminController.js    # Secure CRUD, Middle Name & Ascending Sort (v1.4)
-│       │   ├── authController.js     # Auth logic & FCM Token saving (v1.5)
-│       │   ├── userController.js     # User profile fetching and updating (v1.0)
-│       │   ├── rideController.js     # Added getRiderHistory endpoint (v1.7)
-│       │   └── driverController.js   # Driver status & Prisma upserts (v1.1)
-│       ├── middleware/
-│       │   └── authMiddleware.js     # JWT verification (v1.0)
-│       ├── routes/
-│       │   ├── adminRoutes.js        # Added POST/PUT/DELETE mutation endpoints (v1.2)
-│       │   ├── authRoutes.js         # Added Driver Lazy-Loading & Sequence Resets (v1.5)
-│       │   ├── userRoutes.js         # User profile routes (v1.0)
-│       │   ├── rideRoutes.js         # Added /history route (v1.4)
-│       │   └── driverRoutes.js       # Swapped upsert to update to stop ID inflation (v1.2)
-│       ├── sockets/
-│       │   └── socketHandler.js      # Added secure JWT Auto-Offline cleanup (v1.3)
-│       └── index.js                  # Mounted /api/users route (v1.6)
-├── driver-app/                       # React Native App (Expo) for Drivers
-│   ├── App.js                        # Main app component with Navigation (v1.1)
-│   ├── app.json                      # Added EAS projectId configuration
-│   ├── package.json
-│   └── src/
-│       ├── config/
-│       │   └── api.js                # Smart API config for Web/Mobile (v1.1)
-│       ├── components/
-│       │   └── Map.js                # Modular Map with Native Pins (v1.1)
-│       ├── screens/
-│       │   ├── LoginScreen.js        # Driver Auth & RBAC logic (v1.0)
-│       │   ├── RegisterScreen.js     # Strict Validation & Forced DRIVER Role (v1.1)
-│       │   └── HomeScreen.js         # Picked Up Phase, Cancels, & Foreground Fixes (v1.9)
-│       └── utils/
-│           ├── socket.js             # Centralized WebSocket manager (v1.0)
-│           └── notifications.js      # Expo Push Token generator (v1.1)
-├── user-app/                         # React Native App (Expo) for Riders
-│   ├──App.js                         # Added new screens, hid default headers (v1.2)
-│   ├── app.json                      # Added EAS projectId configuration
-│   ├── package.json
-│   └── src/
-│       ├── components/
-│       │   ├── Map.js                # Modular Map with Dynamic Pins (v1.3)
-│       │   └── LocationSearch.js     # Ahmedabad dummy locations (v1.1)
-│       ├── config/
-│       │   └── api.js                # Central API configuration (v1.0)
-│       ├── context/
-│       ├── navigation/
-│       ├── screens/
-│       │   ├── LoginScreen.js        # UI & API Integration (v1.3 - Driver RBAC Block)
-│       │   ├── RegisterScreen.js     # UI & API Integration (v1.5 - Strict Regex Validation)
-│       │   ├── SettingsScreen.js     # Settings menu & Socket cleanup (v1.1)
-│       │   ├── ProfileScreen.js      # Profile editing UI & API integration (v1.0)
-│       │   ├── RideHistoryScreen.js  # Historic rides list with status coloring (v1.0)
-│       │   └── HomeScreen.js         # Added Custom Top Header & Web-Safe Logout (v2.5)
-│       └── utils/
-│           ├── notifications.js      # Expo Push Token generator (v1.0)
-│           └── socket.js             # Centralized WebSocket manager (v1.0)
+├── admin-panel/                      # React.js Web Dashboard (Vite)
+│   ├── src/
+│   │   ├── config/
+│   │   │   └── api.js                # Smart API config via window.location (v1.1)
+│   │   ├── pages/
+│   │   │   ├── Dashboard.jsx         # Premium CRM with Numeric Sort Fix & Create User (v2.4)
+│   │   │   └── Login.jsx             # Secure Admin login with RBAC (v1.0)
+│   │   ├── App.jsx                   # Main router and route guards (v1.1)
+│   │   ├── index.css                 # Global styles & Tailwind directives
+│   │   └── main.jsx                  # React entry point
+│   ├── package.json
+│   ├── postcss.config.js             # PostCSS Configuration
+│   └── tailwind.config.js            # Tailwind v3 Configuration
+│
+├── backend/                          # Node.js REST API
+│   ├── prisma/
+│   │   ├── migrations/               # SQL migration history
+│   │   └── schema.prisma             # Database schema definition (Updated with fcm_token)
+│   ├── public/
+│   │   └── index.html                # Mock Driver Simulator for socket testing
+│   ├── src/
+│   │   ├── config/
+│   │   │   ├── firebase-service-account.json # Private Key (GIT IGNORED)
+│   │   │   ├── firebase.js           # Firebase Admin SDK initialization (v1.0)
+│   │   │   └── prisma.js             # Prisma client (v1.1)
+│   │   ├── controllers/
+│   │   │   ├── adminController.js    # Secure CRUD, Middle Name & Ascending Sort (v1.4)
+│   │   │   ├── authController.js     # Auth logic & FCM Token saving (v1.5)
+│   │   │   ├── driverController.js   # Driver status & Prisma upserts (v1.1)
+│   │   │   ├── rideController.js     # Added getRiderHistory endpoint (v1.7)
+│   │   │   └── userController.js     # User profile fetching and updating (v1.0)
+│   │   ├── middleware/
+│   │   │   └── authMiddleware.js     # JWT verification (v1.0)
+│   │   ├── routes/
+│   │   │   ├── adminRoutes.js        # Added POST/PUT/DELETE mutation endpoints (v1.2)
+│   │   │   ├── authRoutes.js         # Added Driver Lazy-Loading & Sequence Resets (v1.5)
+│   │   │   ├── driverRoutes.js       # Swapped upsert to update to stop ID inflation (v1.2)
+│   │   │   ├── rideRoutes.js         # Added /driver/history route (v1.5)
+│   │   │   └── userRoutes.js         # User profile routes (v1.0)
+│   │   ├── sockets/
+│   │   │   └── socketHandler.js      # Added secure JWT Auto-Offline cleanup (v1.3)
+│   │   └── index.js                  # Mounted /api/users route (v1.6)
+│   ├── .env
+│   ├── package.json
+│   └── prisma.config.ts              # Prisma configuration
+│
+├── driver-app/                       # React Native App (Expo) for Drivers
+│   ├── src/
+│   │   ├── components/
+│   │   │   └── Map.js                # Modular Map with Native Pins (v1.1)
+│   │   ├── config/
+│   │   │   └── api.js                # Smart API config for Web/Mobile (v1.1)
+│   │   ├── screens/
+│   │   │   ├── HomeScreen.js         # Header UI cleanup, moved logout to Settings (v1.10)
+│   │   │   ├── LoginScreen.js        # Driver Auth & RBAC logic (v1.0)
+│   │   │   ├── ProfileScreen.js      # Driver Profile editing UI (v1.0)
+│   │   │   ├── RegisterScreen.js     # Strict Validation & Forced DRIVER Role (v1.1)
+│   │   │   ├── RideHistoryScreen.js  # Historic trips and earnings list (v1.0)
+│   │   │   └── SettingsScreen.js     # Settings menu, forced-offline & Socket cleanup (v1.0)
+│   │   └── utils/
+│   │       ├── notifications.js      # Expo Push Token generator (v1.1)
+│   │       └── socket.js             # Centralized WebSocket manager (v1.0)
+│   ├── App.js                        # Added Profile/Settings routing (v1.1)
+│   ├── app.json                      # Added EAS projectId configuration
+│   └── package.json
+│
+├── user-app/                         # React Native App (Expo) for Riders
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── LocationSearch.js     # Ahmedabad dummy locations (v1.1)
+│   │   │   └── Map.js                # Modular Map with Dynamic Pins (v1.3)
+│   │   ├── config/
+│   │   │   └── api.js                # Central API configuration (v1.0)
+│   │   ├── context/
+│   │   ├── navigation/
+│   │   ├── screens/
+│   │   │   ├── HomeScreen.js         # Added Custom Top Header & Web-Safe Logout (v2.5)
+│   │   │   ├── LoginScreen.js        # UI & API Integration (v1.3 - Driver RBAC Block)
+│   │   │   ├── ProfileScreen.js      # Profile editing UI & API integration (v1.0)
+│   │   │   ├── RegisterScreen.js     # UI & API Integration (v1.5 - Strict Regex Validation)
+│   │   │   ├── RideHistoryScreen.js  # Historic rides list with status coloring (v1.0)
+│   │   │   └── SettingsScreen.js     # Settings menu & Socket cleanup (v1.1)
+│   │   └── utils/
+│   │       ├── notifications.js      # Expo Push Token generator (v1.0)
+│   │       └── socket.js             # Centralized WebSocket manager (v1.0)
+│   ├── App.js                        # Added new screens, hid default headers (v1.2)
+│   ├── app.json                      # Added EAS projectId configuration
+│   └── package.json
+│
 ├── .gitattributes
 ├── .gitignore
 ├── DB_STRUCTURE.md
-└── PROJECT_STATE.md
+└── PROJECT_STATE.md                  # Current file
 
 
 ## 4. Coding & Versioning Standards
@@ -343,6 +349,11 @@ _This section records changes made, reasons for modifications, and testing confi
 * **[Phase 6]**: Overhauled the top UI of `user-app/src/screens/HomeScreen.js` (v2.5) to match the Driver App, adding a custom floating header with dedicated "Logout" and "Settings" buttons.
 * **[Phase 6]**: Fixed a cross-platform compatibility bug where React Native's `Alert.alert` failed to trigger on Expo Web. Implemented a "Web-Safe" fallback using `window.confirm` for the Logout flow.
 * **[Phase 6]**: Hardened the Logout flow across the User App by explicitly calling `socket.disconnect()` before purging the `AsyncStorage` token, preventing ghost WebSocket connections from lingering on the server.
+* **[Phase 6]**: Expanded backend `rideController.js` and `rideRoutes.js` (v1.5) to include `getDriverHistory` (`GET /api/rides/driver/history`), allowing drivers to fetch past trips and earnings.
+* **[Phase 6]**: Developed `ProfileScreen.js` (v1.0) and `RideHistoryScreen.js` (v1.0) in the Driver App, dynamically reusing the universal `/api/users/profile` endpoints for driver details.
+* **[Phase 6]**: Developed `SettingsScreen.js` (v1.0) in the Driver App. Implemented a secure, web-safe logout flow that explicitly forces the driver's database status to `offline` and disconnects the WebSocket before clearing local storage.
+* **[Phase 6]**: Upgraded `driver-app/App.js` (v1.1) to register the new settings, profile, and history screens within the React Navigation stack.
+* **[Phase 6]**: Refined the Driver App UX by upgrading `driver-app/src/screens/HomeScreen.js` (v1.10). Replaced the redundant Home Screen logout button with a dedicated Settings gear icon, centralizing the logout flow to prevent accidental mid-shift logouts and reduce map UI clutter.
 
 ## 7. Rollback State
 

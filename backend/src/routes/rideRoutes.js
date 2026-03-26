@@ -1,5 +1,5 @@
-// File: src/routes/rideRoutes.js | Version: v1.4 | Phase: 6
-// Description: Defines the API endpoints for ride management.
+// File: src/routes/rideRoutes.js | Version: v1.5 | Phase: 6
+// Description: Defines the API endpoints for ride management, including histories.
 
 const express = require("express");
 const router = express.Router();
@@ -11,10 +11,11 @@ const {
   cancelRide,
   completeRide,
   startRide,
+  getRiderHistory,
+  getDriverHistory,
 } = require("../controllers/rideController");
 
 const authMiddleware = require("../middleware/authMiddleware");
-const { getRiderHistory } = require("../controllers/rideController");
 
 // Route: /api/rides/request
 router.post("/request", authMiddleware, requestRide);
@@ -24,6 +25,9 @@ router.get("/available", authMiddleware, getAvailableRides);
 
 // Route: /api/rides/history (User)
 router.get("/history", authMiddleware, getRiderHistory);
+
+// Route: /api/rides/driver/history (Driver) <-- NEW ROUTE
+router.get("/driver/history", authMiddleware, getDriverHistory);
 
 // Route: /api/rides/:id/accept (Driver)
 router.put("/:id/accept", authMiddleware, acceptRide);

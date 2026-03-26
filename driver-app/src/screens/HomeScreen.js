@@ -1,4 +1,4 @@
-// File: src/screens/HomeScreen.js | Version: v1.9 | Phase: 6
+// File: src/screens/HomeScreen.js | Version: v1.10 | Phase: 6
 // Description: Driver Dashboard with Picked Up Phase, Cancellations, & Background Cleanup.
 
 import React, { useState, useEffect } from "react";
@@ -151,35 +151,6 @@ export default function HomeScreen({ navigation }) {
       socket.off("new_ride_request", handleNewRide);
     };
   }, []);
-
-  // --- LOGOUT LOGIC ---
-  const handleLogout = async () => {
-    try {
-      const token = await AsyncStorage.getItem("driverToken");
-      if (token && isOnline) {
-        await fetch(`${API_BASE_URL}/drivers/status`, {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ is_online: false }),
-        });
-      }
-    } catch (e) {
-      console.error(e);
-    }
-
-    socket.disconnect();
-    if (locationSubscription) locationSubscription.remove();
-    await AsyncStorage.removeItem("driverToken");
-
-    if (navigation) {
-      navigation.replace("Login");
-    } else {
-      showAlert("Logged Out", "Please restart the app.");
-    }
-  };
 
   // --- TOGGLE ONLINE STATUS ---
   const toggleOnlineStatus = async () => {
@@ -390,7 +361,7 @@ export default function HomeScreen({ navigation }) {
         />
       </View>
 
-      {/* HEADER WITH LOGOUT */}
+      {/* HEADER WITH SETTINGS ONLY */}
       <SafeAreaView style={styles.headerContainer} edges={["top"]}>
         <View style={styles.headerRow}>
           <View style={styles.headerStatus}>
@@ -401,8 +372,13 @@ export default function HomeScreen({ navigation }) {
               </Text>
             </Text>
           </View>
-          <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
-            <Text style={styles.logoutText}>Logout</Text>
+
+          {/* Settings Button */}
+          <TouchableOpacity
+            style={styles.settingsButton}
+            onPress={() => navigation.navigate("Settings")}
+          >
+            <Text style={styles.settingsIcon}>⚙️</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -560,14 +536,6 @@ const styles = StyleSheet.create({
     shadowRadius: 5,
   },
   headerText: { fontSize: 16, fontWeight: "bold" },
-  logoutBtn: {
-    backgroundColor: "#1F2937",
-    paddingVertical: 10,
-    paddingHorizontal: 20,
-    borderRadius: 20,
-    elevation: 5,
-  },
-  logoutText: { color: "#fff", fontWeight: "bold" },
   bottomPanel: {
     position: "absolute",
     bottom: 0,
@@ -670,4 +638,16 @@ const styles = StyleSheet.create({
   },
   modalOptionText: { color: "#fff", fontWeight: "bold", fontSize: 16 },
   modalCloseBtn: { backgroundColor: "#E5E7EB" },
+  settingsButton: {
+    backgroundColor: "#fff",
+    padding: 10,
+    borderRadius: 20,
+    elevation: 5,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 5,
+    justifyContent: "center",
+  },
+  settingsIcon: { fontSize: 20 },
 });

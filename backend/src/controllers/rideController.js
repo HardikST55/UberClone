@@ -419,3 +419,41 @@ exports.getRiderHistory = async (req, res) => {
     res.status(500).json({ message: "Server error fetching ride history." });
   }
 };
+
+// @route   GET /api/rides/driver/history
+// @desc    Get ride history for the logged-in driver
+// @access  Private
+exports.getDriverHistory = async (req, res) => {
+  try {
+    const userId = BigInt(req.user.userId || req.user.id);
+
+    // 1. Find the Driver profile linked to this User
+    const driver = await prisma.driver.findUnique({
+      where: { user_id: userId },
+    });
+    if (!driver)
+      return res.status(404).json({ message: "Driver profile not found." });
+
+    // 2. Fetch all rides assigned to this Driver
+    const rides = await prisma.ride.findMany({
+      where: { driver_id: driver.id },
+      orderBy: { requested_at: "desc" },
+      include: {
+        rider: { select: { first_name: true, last_name: true } },
+      },
+    });
+
+    // 3. Convert BigInts to strings safely
+    const formattedRides = rides.map((ride) => ({
+      ...ride,
+      id: ride.id.toString(),
+      rider_id: ride.rider_id.toString(),
+      driver_id: ride.driver_id.toString(),
+    }));
+
+    res.status(200).json(formattedRides);
+  } catch (error) {
+    console.error("Get Driver History Error:", error);
+    res.status(500).json({ message: "Server error fetching driver history." });
+  }
+};

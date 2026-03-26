@@ -4,7 +4,7 @@
 import { Platform } from 'react-native';
 
 // UPDATE THIS to your computer's current Wi-Fi/Hotspot IPv4 address!
-const LOCAL_IP = '192.168.29.62'; 
+const LOCAL_IP = '192.168.29.81'; 
 const PORT = '5000';
 
 // Dynamically choose the host based on where the app is running
