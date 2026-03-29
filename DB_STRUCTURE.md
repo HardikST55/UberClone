@@ -19,7 +19,9 @@ A. CORE USER SYSTEM:
 | created_at        | TIMESTAMP                      |                   |
 | updated_at        | TIMESTAMP                      |                   |
 
-B. DRIVER RELATED TABLES: 2. drivers: Driver-specific details (1-to-1 with users)
+B. DRIVER RELATED TABLES: 
+
+2. drivers: Driver-specific details (1-to-1 with users)
 
 | Field                   | Type                                  |
 | ----------------------- | ------------------------------------- |
@@ -63,7 +65,9 @@ B. DRIVER RELATED TABLES: 2. drivers: Driver-specific details (1-to-1 with users
 | cancellation_fee | DECIMAL(10,2) |                        |
 | max_passengers   | INT           |                        |
 
-C. LOCATION AND RIDE SYSTEM: 5. rides:
+C. LOCATION AND RIDE SYSTEM: 
+
+5. rides:
 
 | Field                                   | Type                                                                     |
 | --------------------------------------- | ------------------------------------------------------------------------ |
@@ -101,7 +105,9 @@ C. LOCATION AND RIDE SYSTEM: 5. rides:
 | longitude               | DECIMAL(11,8) |
 | recorded_at             | TIMESTAMP     |
 
-D. PAYMENTS SYSTEM: 7. payments:
+D. PAYMENTS SYSTEM: 
+
+7. payments:
 
 | Field                   | Type                                            |
 | ----------------------- | ----------------------------------------------- |
@@ -138,7 +144,9 @@ D. PAYMENTS SYSTEM: 7. payments:
 | reference_type              | VARCHAR(50)            |
 | created_at                  | TIMESTAMP              |
 
-E.RATINGS SYSTEM: 10. ratings:
+E.RATINGS SYSTEM: 
+
+10. ratings:
 
 | Field                       | Type      |
 | --------------------------- | --------- |
@@ -150,7 +158,9 @@ E.RATINGS SYSTEM: 10. ratings:
 | comment                     | TEXT      |
 | created_at                  | TIMESTAMP |
 
-F. PROMOTION AND COUPONS: 11. promotions:
+F. PROMOTION AND COUPONS: 
+
+11. promotions:
 
 | Field               | Type                      |
 | ------------------- | ------------------------- |
@@ -177,7 +187,9 @@ F. PROMOTION AND COUPONS: 11. promotions:
 | ride_id (FK → rides.id)           | BIGINT    |
 | used_at                           | TIMESTAMP |
 
-G. MULTI-CITY SUPPORT (FUTURE): Add city_id in: users, drivers, and rides 13. cities:
+G. MULTI-CITY SUPPORT (FUTURE): Add city_id in: users, drivers, and rides 
+
+13. cities:
 
 | Field     | Type         |
 | --------- | ------------ |
@@ -187,7 +199,9 @@ G. MULTI-CITY SUPPORT (FUTURE): Add city_id in: users, drivers, and rides 13. ci
 | country   | VARCHAR(100) |
 | is_active | BOOLEAN      |
 
-H. NOTIFICATIONS: 14. notifications:
+H. NOTIFICATIONS: 
+
+14. notifications:
 
 | Field                   | Type         |
 | ----------------------- | ------------ |
@@ -199,7 +213,9 @@ H. NOTIFICATIONS: 14. notifications:
 | is_read                 | BOOLEAN      |
 | created_at              | TIMESTAMP    |
 
-I. ADMIN/SUPPORT: 15. support_tickets:
+I. ADMIN/SUPPORT: 
+
+15. support_tickets:
 
 | Field                   | Type                                           |
 | ----------------------- | ---------------------------------------------- |
@@ -212,7 +228,9 @@ I. ADMIN/SUPPORT: 15. support_tickets:
 | created_at              | TIMESTAMP                                      |
 | resolved_at             | TIMESTAMP                                      |
 
-J. AUTHENTICATION: 16. refresh_tockens:
+J. AUTHENTICATION: 
+
+16. refresh_tockens:
 
 | Field                   | Type      |
 | ----------------------- | --------- |
