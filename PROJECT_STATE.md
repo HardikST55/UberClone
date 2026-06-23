@@ -59,7 +59,9 @@ A ride-hailing platform consisting of a User App, Driver App, Backend API, and A
 
 ## 3. Directory Structure
 
+```
 UberClone/
+│
 ├── admin-panel/                      # React.js Web Dashboard (Vite)
 │   ├── src/
 │   │   ├── config/
@@ -73,6 +75,7 @@ UberClone/
 │   ├── package.json
 │   ├── postcss.config.js             # PostCSS Configuration
 │   └── tailwind.config.js            # Tailwind v3 Configuration
+│
 ├── backend/                          # Node.js REST API
 │   ├── prisma/
 │   │   ├── migrations/               # SQL migration history
@@ -104,6 +107,7 @@ UberClone/
 │   ├── .env
 │   ├── package.json
 │   └── prisma.config.ts              # Prisma configuration
+│
 ├── driver-app/                       # React Native App (Expo) for Drivers
 │   ├── src/
 │   │   ├── components/
@@ -123,6 +127,7 @@ UberClone/
 │   ├── App.js                        # Added Profile/Settings routing (v1.1)
 │   ├── app.json                      # Added EAS projectId configuration
 │   └── package.json
+│
 ├── user-app/                         # React Native App (Expo) for Riders
 │   ├── src/
 │   │   ├── components/
@@ -145,10 +150,12 @@ UberClone/
 │   ├── App.js                        # Added new screens, hid default headers (v1.2)
 │   ├── app.json                      # Added EAS projectId configuration
 │   └── package.json
+│
 ├── .gitattributes
 ├── .gitignore
 ├── DB_STRUCTURE.md
 └── PROJECT_STATE.md                  # Current file
+```
 
 
 ## 4. Coding & Versioning Standards
